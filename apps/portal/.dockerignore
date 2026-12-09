@@ -1,0 +1,13 @@
+.git
+node_modules
+.next
+out
+e2e
+test-results
+playwright-report
+*.tsbuildinfo
+npm-debug.log*
+.env
+.env.*
+!.env.example
+README.md

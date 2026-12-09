@@ -8,7 +8,7 @@
 
 **Primary technologies:** Python 3.12+, FastAPI, Scikit-learn, PostgreSQL, Docker
 
-> **Implementation note:** The delivered implementation uses a fixed `LinearRegression` model and a single 80/20 hold-out evaluation. The serving artifact is fit on the 40-row training split only; the 10-row hold-out is never used for fitting. Ridge Regression, 5-fold cross-validation, and the original "refit on all labelled rows" step were removed at the project owner's request after this design was written. The current behavior and acceptance criteria are documented in `README.md`; this file remains the original design record.
+> **Implementation note:** The delivered implementation uses a fixed `LinearRegression` model and a single 80/20 hold-out evaluation. The serving artifact is fit on the 40-row training split only; the 10-row hold-out is never used for fitting. Ridge Regression, 5-fold cross-validation, and the original "refit on all labelled rows" step were removed at the project owner's request after this design was written. The current behavior and acceptance criteria are documented in the root [`README.md`](../../README.md); this file remains the original design record.
 
 ---
 
