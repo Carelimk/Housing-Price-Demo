@@ -1,0 +1,64 @@
+name: housing-price-ml
+
+x-database-url: &database-url "postgresql+psycopg://${POSTGRES_USER:-housing}:${POSTGRES_PASSWORD:-housing}@db:5432/${POSTGRES_DB:-housing_price_db}"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-housing_price_db}
+      POSTGRES_USER: ${POSTGRES_USER:-housing}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-housing}
+    ports:
+      - "5432:5432"
+    volumes:
+      - housing_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-housing} -d ${POSTGRES_DB:-housing_price_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  api:
+    build: .
+    image: housing-price-ml:1.0.0
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: housing-price-ML
+      APP_VERSION: 1.0.0
+      MAX_BATCH_SIZE: ${MAX_BATCH_SIZE:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+  # One-off schema migration. Run: docker compose run --rm migrate
+  migrate:
+    build: .
+    image: housing-price-ml:1.0.0
+    profiles: ["tools"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # One-off ingestion/training shell. Artifacts are written to the host folder.
+  # Examples:
+  #   docker compose run --rm tools python -m ml.ingest_training_data
+  #   docker compose run --rm tools python -m ml.train
+  tools:
+    build: .
+    image: housing-price-ml:1.0.0
+    profiles: ["tools"]
+    command: ["python", "-m", "ml.train"]
+    environment:
+      DATABASE_URL: *database-url
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  housing_pgdata:

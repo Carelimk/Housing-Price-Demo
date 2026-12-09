@@ -20,7 +20,12 @@ coverage.xml
 # Local artefacts and logs
 *.log
 artifacts/*.tmp
-artifacts/*.joblib.tmp
+artifacts/.*.tmp
+.pip-*
+pip-*
+pytest-of-*/
+tmp*/
+.wheels/
 .DS_Store
 Thumbs.db
 

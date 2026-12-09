@@ -1,0 +1,92 @@
+{
+  "service_name": "housing-price-ML",
+  "model_name": "Housing Price Prediction",
+  "model_version": "1.0.0",
+  "algorithm": "LinearRegression",
+  "algorithm_parameters": {},
+  "target": "price",
+  "features": [
+    "square_footage",
+    "bedrooms",
+    "bathrooms",
+    "year_built",
+    "lot_size",
+    "distance_to_city_center",
+    "school_rating"
+  ],
+  "training_samples": 50,
+  "data_source": "postgresql",
+  "evaluation": {
+    "method": "80/20 hold-out test; 5-fold cross-validation on training data",
+    "training_samples": 40,
+    "test_samples": 10,
+    "cv_folds": 5,
+    "random_state": 42,
+    "test_size": 0.2
+  },
+  "metrics": {
+    "mae": 7916.2,
+    "rmse": 10277.05,
+    "r2": 0.981124
+  },
+  "cross_validation": {
+    "LinearRegression": {
+      "mae_mean": 9047.2,
+      "mae_std": 3142.47,
+      "rmse_mean": 12821.57,
+      "rmse_std": 6456.9,
+      "r2_mean": 0.953638,
+      "r2_std": 0.060603
+    },
+    "Ridge": {
+      "mae_mean": 9611.32,
+      "mae_std": 2353.7,
+      "rmse_mean": 11117.46,
+      "rmse_std": 2400.23,
+      "r2_mean": 0.973985,
+      "r2_std": 0.015229
+    }
+  },
+  "coefficients": {
+    "square_footage": -102.9164,
+    "bedrooms": -8447.783943,
+    "bathrooms": 7436.933883,
+    "year_built": 112.384045,
+    "lot_size": 39.298764,
+    "distance_to_city_center": 16810.213683,
+    "school_rating": 21062.083409
+  },
+  "intercept": -299786.610533,
+  "feature_ranges": {
+    "square_footage": {
+      "min": 980.0,
+      "max": 2400.0
+    },
+    "bedrooms": {
+      "min": 2.0,
+      "max": 4.0
+    },
+    "bathrooms": {
+      "min": 1.0,
+      "max": 3.0
+    },
+    "year_built": {
+      "min": 1978.0,
+      "max": 2012.0
+    },
+    "lot_size": {
+      "min": 4400.0,
+      "max": 10500.0
+    },
+    "distance_to_city_center": {
+      "min": 2.1,
+      "max": 8.2
+    },
+    "school_rating": {
+      "min": 6.5,
+      "max": 9.1
+    }
+  },
+  "trained_at": "2026-12-09T04:31:00Z",
+  "model_sha256": "3d58d50373c7e3ebb1e1a0b787a16f96b13e8a8048bc9fa9251c19f86e85ab3b"
+}
