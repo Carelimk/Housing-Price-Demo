@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: housing-market-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/housing_price_db}
+    username: ${SPRING_DATASOURCE_USERNAME:market_reader}
+    password: ${SPRING_DATASOURCE_PASSWORD:market_reader}
+    hikari:
+      read-only: true
+      maximum-pool-size: 5
+      minimum-idle: 1
+  flyway:
+    enabled: true
+    url: ${SPRING_FLYWAY_URL:jdbc:postgresql://localhost:5432/housing_price_db}
+    user: ${SPRING_FLYWAY_USER:housing}
+    password: ${SPRING_FLYWAY_PASSWORD:housing}
+    schemas: analytics
+    create-schemas: true
+    clean-disabled: true
+  jackson:
+    default-property-inclusion: non_null
+    property-naming-strategy: SNAKE_CASE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,caches
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+ml:
+  base-url: ${ML_SERVICE_URL:http://localhost:8000}
+  timeout-seconds: ${ML_TIMEOUT_SECONDS:10}
+
+market:
+  max-page-size: 100
+  export-max-rows: 5000

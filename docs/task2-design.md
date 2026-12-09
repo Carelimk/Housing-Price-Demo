@@ -4,7 +4,7 @@
 
 **Scope:** Task 2 portal skeleton + App 1 Property Value Estimator
 
-**App 2:** Route placeholder only in this iteration; Java backend remains a later phase.
+**App 2:** Implemented after this document was written; see [`task2-app2-design.md`](task2-app2-design.md) for the market backend, read-only view, Caffeine cache, and `/market` dashboard.
 
 ---
 
@@ -13,7 +13,7 @@
 Build a single Next.js App Router portal that hosts two application experiences:
 
 - **App 1 — Property Value Estimator:** a working form, prediction result, history, and two-property comparison.
-- **App 2 — Property Market Analysis:** shared navigation and a placeholder page; its Java backend and dashboard are out of scope for this iteration.
+- **App 2 — Property Market Analysis:** implemented after this document; see [`task2-app2-design.md`](task2-app2-design.md).
 
 App 1 uses a new Python FastAPI backend, which in turn calls the existing Task 1 `housing-price-ML` inference service. The Task 1 service is moved out of the repository root so that all deployable components sit side by side.
 
@@ -45,7 +45,7 @@ housing-price-demo/
 ├── services/
 │   ├── housing-price-ml/               # Task 1, moved from repository root
 │   ├── estimator-api/                  # Task 2 App 1 Python backend
-│   └── market-api/                     # App 2 Java backend, future
+│   └── market-api/                     # App 2 Java Spring Boot backend
 │
 ├── infra/
 │   ├── compose.yaml
@@ -71,7 +71,7 @@ flowchart LR
     P --> A["services/estimator-api\nFastAPI"]
     A --> M["services/housing-price-ml\nTask 1 ML API"]
     A --> D[("housing_estimator_db\nestimator.estimates")]
-    P -. future .-> J["services/market-api\nSpring Boot"]
+    P --> J["services/market-api\nSpring Boot"]
     J -. read-only .-> T[("housing_price_db\nhousing_training_data")]
 ```
 
@@ -89,7 +89,7 @@ PostgreSQL 16 is reused for the demo, with two independent databases:
 
 | Database | Owner | Purpose |
 |---|---|---|
-| `housing_price_db` | Task 1 | Labelled training rows; App 2 future read-only access. |
+| `housing_price_db` | Task 1 | Labelled training rows; App 2 read-only analytics view. |
 | `housing_estimator_db` | App 1 | Global demonstration history of estimates. |
 
 ### 4.1 App 1 schema
@@ -280,7 +280,7 @@ The backend repeats all important validation; client-side validation is a UX fea
 /estimator                 Estimator form and result
 /estimator/history         Global estimate history
 /estimator/compare?ids=a,b Two-estimate comparison
-/market                    App 2 placeholder
+/market                    App 2 market dashboard
 ```
 
 ### 6.3 Server/client split
@@ -322,7 +322,7 @@ The backend repeats all important validation; client-side validation is a UX fea
 - Result region uses `aria-live="polite"`.
 - Chart has a table fallback; color is not the only signal.
 - Loading skeletons and route-level error boundaries.
-- Empty states for no history, fewer than two selected estimates, and App 2 placeholder.
+- Empty states for no history, fewer than two selected estimates, and empty market filters.
 
 ### 6.6 Charts
 
@@ -342,7 +342,7 @@ The root `compose.yaml` orchestrates:
 | `housing-price-ml` | 8000 | Task 1 inference. |
 | `estimator-api` | 8001 | App 1 backend. |
 | `portal` | 3000 | Next.js portal. |
-| `market-api` | 8080 (future) | App 2 Java backend. |
+| `market-api` | 8080 | App 2 Java Spring Boot backend. |
 
 The PostgreSQL init script creates the second database on a fresh volume. App 1 migrations run through `estimator-migrate` or an explicit onboarding command before `estimator-api` becomes ready.
 
@@ -371,7 +371,7 @@ For local development, the portal can run with `npm run dev` and point `ESTIMATO
 - Prediction result table and contribution chart.
 - History with two-item selection.
 - Comparison page with two estimates and bar chart.
-- Shared navigation and App 2 placeholder.
+- Shared navigation linking to the App 2 market dashboard.
 - `npm run build` succeeds.
 
 ### Phase 4 — integration and acceptance
@@ -405,22 +405,24 @@ Task 2 App 1 is demonstrable when:
 ## 10. Explicit non-goals
 
 - Authentication and per-user history.
-- App 2 Java backend and market dashboard implementation.
-- CSV/PDF export.
-- Redis caching.
+- Redis caching (Caffeine-only was selected for App 2).
 - Persisted comparison sets.
+- Saved market filter views or asynchronous export jobs.
 - Production-grade access control for the shared demo history.
+
+App 2 implementation is documented separately in [`task2-app2-design.md`](task2-app2-design.md).
 
 ## 11. Implementation status (2026-12-09)
 
 - [x] Task 1 moved to `services/housing-price-ml` and its tests/Docker image still pass.
-- [x] Root `compose.yaml` starts PostgreSQL, Task 1 ML, estimator API, and portal.
+- [x] Root `compose.yaml` starts PostgreSQL, Task 1 ML, estimator API, market API, and portal.
 - [x] `housing_estimator_db` and `estimator.estimates` created by Alembic.
 - [x] Global estimate history, exactly-two comparison, model-info proxy, and health endpoints.
 - [x] Next.js App 1 form, result/contribution chart, history, comparison, loading/error states.
-- [x] App 2 `/market` placeholder with shared navigation.
+- [x] App 2 Java backend: read-only view, filters, overview, statistics, properties.
+- [x] App 2 Caffeine cache, what-if, CSV/PDF export, cache stats.
+- [x] App 2 `/market` dashboard with filters, KPIs, charts, table, what-if, exports.
 - [x] Task 1 tests: 38 passed, 1 skipped; Task 1 DB integration: 1 passed.
-- [x] App 1 tests: 11 passed.
+- [x] App 1 tests: 11 passed; App 2 tests: 9 passed.
 - [x] Next.js production build succeeds.
-- [x] Playwright smoke suite: 3 passed (create → history → compare, validation, App 2 placeholder).
-- [ ] App 2 Java backend and market dashboard (future scope).
+- [x] Playwright smoke suite: 4 passed (App 1 create/history/compare, validation, App 2 dashboard/what-if/export).

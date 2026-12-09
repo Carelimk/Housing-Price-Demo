@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, Calculator, History, Scale } from "lucide-react";
+import { ArrowRight, BarChart3, Calculator, Database, Filter, History, Scale } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,21 +80,30 @@ export default function HomePage() {
 
         <Card>
           <CardHeader>
-            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground">
               <BarChart3 className="h-5 w-5" aria-hidden="true" />
             </div>
             <CardTitle>Property Market Analysis</CardTitle>
-            <CardDescription>App 2 · Java Spring Boot backend planned</CardDescription>
+            <CardDescription>App 2 · Java Spring Boot backend + Caffeine</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              The portal shell, navigation, and design system are ready for the market
-              dashboard. The Java backend and aggregate statistics are the next
-              iteration.
+              Filter the 50-property dataset, inspect price segments, sort the table,
+              run a what-if scenario against a selected baseline, and export CSV/PDF.
             </p>
+            <ul className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+              <li className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-primary" />
+                Segment filters
+              </li>
+              <li className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-primary" />
+                Read-only analytics
+              </li>
+            </ul>
             <Button asChild variant="outline">
               <Link href="/market">
-                View placeholder
+                Open market dashboard
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

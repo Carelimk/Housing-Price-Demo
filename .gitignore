@@ -28,6 +28,10 @@ test-results/
 playwright-report/
 blob-report/
 
+# Local tool downloads / Java build output
+.tools/
+target/
+
 # Local artefacts and logs
 *.log
 **/artifacts/*.tmp

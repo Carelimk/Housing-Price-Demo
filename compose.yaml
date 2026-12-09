@@ -21,6 +21,20 @@ services:
       retries: 12
       start_period: 5s
 
+  ml-bootstrap:
+    build:
+      context: ./services/housing-price-ml
+    image: housing-price-ml:1.0.0
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && python -m ml.ingest_training_data
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-housing}:${POSTGRES_PASSWORD:-housing}@postgres:5432/housing_price_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   housing-price-ml:
     build:
       context: ./services/housing-price-ml
@@ -32,6 +46,9 @@ services:
       APP_VERSION: 1.0.0
       MAX_BATCH_SIZE: 100
       LOG_LEVEL: INFO
+    depends_on:
+      ml-bootstrap:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
       interval: 15s
@@ -72,6 +89,29 @@ services:
       estimator-migrate:
         condition: service_completed_successfully
 
+  market-api:
+    build:
+      context: ./services/market-api
+    image: housing-market-api:1.0.0
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/housing_price_db
+      SPRING_DATASOURCE_USERNAME: market_reader
+      SPRING_DATASOURCE_PASSWORD: market_reader
+      SPRING_FLYWAY_URL: jdbc:postgresql://postgres:5432/housing_price_db
+      SPRING_FLYWAY_USER: ${POSTGRES_USER:-housing}
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-housing}
+      ML_SERVICE_URL: http://housing-price-ml:8000
+      ML_TIMEOUT_SECONDS: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-bootstrap:
+        condition: service_completed_successfully
+      housing-price-ml:
+        condition: service_healthy
+
   portal:
     build:
       context: ./apps/portal
@@ -80,8 +120,11 @@ services:
       - "3000:3000"
     environment:
       ESTIMATOR_API_URL: http://estimator-api:8001
+      MARKET_API_URL: http://market-api:8080
     depends_on:
       estimator-api:
+        condition: service_healthy
+      market-api:
         condition: service_healthy
 
 volumes:

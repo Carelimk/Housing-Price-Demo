@@ -58,10 +58,11 @@ test("shows client-side validation errors", async ({ page }) => {
   await expect(page.getByText("Square footage must be a number")).toBeVisible();
 });
 
-test("renders the App 2 placeholder", async ({ page }) => {
-  await page.goto("/market");
+test("portal navigation reaches the market dashboard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Market Analysis" }).first().click();
   await expect(
     page.getByRole("heading", { name: "Property Market Analysis" }),
   ).toBeVisible();
-  await expect(page.getByText("App 2 · Placeholder")).toBeVisible();
+  await expect(page.getByText("Market filters")).toBeVisible();
 });
