@@ -54,7 +54,7 @@ housing-price-ML/
 │   ├── ingest_training_data.py       # CSV validation + idempotent PostgreSQL upsert
 │   ├── data_access.py                # table definition + database helpers
 │   ├── evaluate.py                   # hold-out metrics and coefficient conversion
-│   └── train.py                      # 80/20 hold-out, final refit, artifacts
+│   └── train.py                      # 80/20 hold-out; artifact fit on the 40-row split
 ├── db/migrations/                    # Alembic migration and environment
 ├── artifacts/                        # committed trained artifact + metadata
 ├── data/                             # supplied training/prediction CSVs
@@ -340,7 +340,7 @@ Response shape:
   "predictions": [
     {
       "house_index": 0,
-      "predicted_price": 250879.73,
+      "predicted_price": 258061.41,
       "warnings": []
     }
   ]
@@ -430,8 +430,8 @@ The response includes:
 
 ### 8.1 Data
 
-- Training file: `data/House Price Dataset.csv` — **50 labelled rows**.
-- Prediction exercise file: `data/Test Data For Prediction.csv` — **10 unlabelled rows**. It is never ingested as training data.
+- Training file: `data/House Price Dataset.csv` — **50 labelled rows**. It is split 80/20: **40 rows fit the model**, **10 rows are the untouched hold-out**.
+- Prediction exercise file: `data/Test Data For Prediction.csv` — **10 unlabelled rows**. It is never ingested as training data and is used only to exercise predictions, not to calculate metrics.
 - Model features (fixed order): `square_footage`, `bedrooms`, `bathrooms`, `year_built`, `lot_size`, `distance_to_city_center`, `school_rating`.
 - Target: `price`. `id` is an identifier, never a feature.
 
@@ -454,7 +454,7 @@ Observed training ranges:
 2. Split 80/20 into train/hold-out with a fixed seed (`random_state=42`).
 3. Fit `LinearRegression` on the 40-row training portion.
 4. Evaluate it once on the untouched 10-row hold-out set.
-5. Refit the same configuration on all 50 rows for the serving artifact.
+5. Save that same 40-row-trained pipeline as the serving artifact. The 10 hold-out rows are **not** used for fitting.
 6. Store the fitted pipeline plus metadata and a model checksum.
 
 `StandardScaler` is inside the `Pipeline`, so scaling is fitted only on the data passed to `fit`. Coefficients are converted back to original feature units for `model-info`.
@@ -469,29 +469,30 @@ Observed training ranges:
 
 | Split | Rows |
 |---|---:|
-| Training (hold-out run) | 40 |
+| Training (serving artifact) | 40 |
 | Hold-out test | 10 |
-| Final refit (all labelled rows) | 50 |
+| Dataset total | 50 |
 
 Algorithm: **LinearRegression**.
 
-Coefficients in original units (from the final all-data refit):
+Coefficients in original units (from the 40-row training split):
 
 | Feature | Coefficient |
 |---|---:|
-| `square_footage` | -102.9164 |
-| `bedrooms` | -8,447.783943 |
-| `bathrooms` | 7,436.933883 |
-| `year_built` | 112.384045 |
-| `lot_size` | 39.298764 |
-| `distance_to_city_center` | 16,810.213683 |
-| `school_rating` | 21,062.083409 |
+| `square_footage` | -174.731271 |
+| `bedrooms` | -7,844.283366 |
+| `bathrooms` | 1,068.801564 |
+| `year_built` | 2,220.812584 |
+| `lot_size` | 41.844064 |
+| `distance_to_city_center` | 19,602.871463 |
+| `school_rating` | 25,338.600760 |
 
-Intercept: **-299,786.610533**.
+Intercept: **-4,442,157.373432**.
 
 ### 8.4 Limitations
 
 - The dataset is very small (50 rows) and appears synthetic. Metrics on a 10-row hold-out split are noisy and are **not** evidence of real-world market accuracy.
+- The serving artifact is fit on only the 40-row training split; the 10 hold-out rows are excluded from fitting. This keeps the reported metrics genuinely out-of-sample, at the cost of 10 unused training rows.
 - The implementation uses a single `LinearRegression` model. Candidate-model comparison and tree-based models are intentionally out of scope for this simplified version, which keeps `model-info` coefficients straightforward.
 - The features are correlated in this small sample (larger houses also tend to have more bedrooms, larger lots, and higher school ratings), so individual coefficient signs should not be interpreted causally.
 - The model predicts the dataset's price unit; it does not account for location, condition, renovations, or time-on-market beyond the seven supplied features.
@@ -532,7 +533,7 @@ The integration test deletes all rows in the **test** database's `housing_traini
 | # | Criterion | Evidence |
 |---|---|---|
 | 1 | Labelled training CSV can be imported into PostgreSQL by a repeatable command. | `python -m ml.ingest_training_data`; second run reports `0 inserted, 50 updated`. |
-| 2 | Training reads the dataset from PostgreSQL and creates versioned artifacts. | `python -m ml.train`; metadata `data_source: postgresql`, `training_samples: 50`, `model_sha256` present. |
+| 2 | Training reads the dataset from PostgreSQL and creates versioned artifacts. | `python -m ml.train`; metadata `data_source: postgresql`, `dataset_samples: 50`, `training_samples: 40`, `model_sha256` present. |
 | 3 | Inference starts with the artifact loaded and does not train or query PostgreSQL per request. | `GET /health` → `model_loaded: true`; code has no DB dependency in `app/`; stopping `db` does not affect `/health` or `/predict`. |
 | 4 | `POST /api/v1/predict` accepts a `houses` array for single and batch. | Swagger or `curl` examples above; response order matches input. |
 | 5 | Each house requires seven features; extra fields are ignored and do not affect prediction. | `tests/test_extra_fields.py`; request with `id`/`price`/`notes` returns the same prediction. |

@@ -61,10 +61,10 @@ def train_from_frame(
     data_source: str = "postgresql",
     trained_at: str | None = None,
 ) -> tuple[Pipeline, dict[str, Any]]:
-    """Train and evaluate the model from a validated labelled dataframe.
+    """Train on the 80% split and evaluate on the untouched 20% split.
 
-    The fitted pipeline returned here is refitted on all rows for serving. The
-    metrics in the metadata come from the untouched hold-out split only.
+    The artifact returned here is the model fitted on the training split only;
+    the hold-out rows are never used for fitting or coefficient estimation.
     """
 
     if not 0 < test_size < 1:
@@ -74,36 +74,28 @@ def train_from_frame(
     if len(data) < 10:
         raise ValueError("At least 10 labelled rows are required to train and evaluate")
 
-    features = data.loc[:, list(FEATURE_COLUMNS)].to_numpy(dtype=float)
-    target = data.loc[:, TARGET_COLUMN].to_numpy(dtype=float)
-
-    x_train, x_test, y_train, y_test = train_test_split(
-        features,
-        target,
+    train_frame, test_frame = train_test_split(
+        data,
         test_size=test_size,
         random_state=random_state,
         shuffle=True,
     )
-    if len(x_test) < 2:
+    if len(test_frame) < 2:
         raise ValueError("The hold-out test split must contain at least two rows")
 
-    holdout_pipeline = build_pipeline().fit(x_train, y_train)
-    holdout_metrics = regression_metrics(y_test, holdout_pipeline.predict(x_test))
+    x_train = train_frame.loc[:, list(FEATURE_COLUMNS)]
+    y_train = train_frame.loc[:, TARGET_COLUMN]
+    x_test = test_frame.loc[:, list(FEATURE_COLUMNS)]
+    y_test = test_frame.loc[:, TARGET_COLUMN]
 
-    # Refit the same configuration on all labelled rows for the serving
-    # artifact. Reported metrics remain hold-out metrics from the model above.
-    # Fitting on a named DataFrame preserves feature names for the inference
-    # path and avoids Scikit-learn's "fitted without feature names" warning.
-    final_pipeline = build_pipeline().fit(
-        data.loc[:, list(FEATURE_COLUMNS)],
-        data.loc[:, TARGET_COLUMN],
-    )
-    coefficients, intercept = extract_original_coefficients(final_pipeline)
+    pipeline = build_pipeline().fit(x_train, y_train)
+    holdout_metrics = regression_metrics(y_test.to_numpy(dtype=float), pipeline.predict(x_test))
+    coefficients, intercept = extract_original_coefficients(pipeline)
 
     feature_ranges = {
         feature: {
-            "min": float(data[feature].min()),
-            "max": float(data[feature].max()),
+            "min": float(x_train[feature].min()),
+            "max": float(x_train[feature].max()),
         }
         for feature in FEATURE_COLUMNS
     }
@@ -118,12 +110,13 @@ def train_from_frame(
         "algorithm": "LinearRegression",
         "target": TARGET_COLUMN,
         "features": list(FEATURE_COLUMNS),
-        "training_samples": int(len(data)),
+        "dataset_samples": int(len(data)),
+        "training_samples": int(len(train_frame)),
         "data_source": data_source,
         "evaluation": {
             "method": evaluation_method,
-            "training_samples": int(len(x_train)),
-            "test_samples": int(len(x_test)),
+            "training_samples": int(len(train_frame)),
+            "test_samples": int(len(test_frame)),
             "random_state": int(random_state),
             "test_size": float(test_size),
         },
@@ -138,7 +131,7 @@ def train_from_frame(
         "trained_at": trained_at
         or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
-    return final_pipeline, metadata
+    return pipeline, metadata
 
 
 def _flush_to_disk(path: Path) -> None:

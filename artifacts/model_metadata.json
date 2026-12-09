@@ -13,7 +13,8 @@
     "distance_to_city_center",
     "school_rating"
   ],
-  "training_samples": 50,
+  "dataset_samples": 50,
+  "training_samples": 40,
   "data_source": "postgresql",
   "evaluation": {
     "method": "80/20 hold-out test",
@@ -28,15 +29,15 @@
     "r2": 0.981124
   },
   "coefficients": {
-    "square_footage": -102.9164,
-    "bedrooms": -8447.783943,
-    "bathrooms": 7436.933883,
-    "year_built": 112.384045,
-    "lot_size": 39.298764,
-    "distance_to_city_center": 16810.213683,
-    "school_rating": 21062.083409
+    "square_footage": -174.731271,
+    "bedrooms": -7844.283366,
+    "bathrooms": 1068.801564,
+    "year_built": 2220.812584,
+    "lot_size": 41.844064,
+    "distance_to_city_center": 19602.871463,
+    "school_rating": 25338.60076
   },
-  "intercept": -299786.610533,
+  "intercept": -4442157.373432,
   "feature_ranges": {
     "square_footage": {
       "min": 980.0,
@@ -67,6 +68,6 @@
       "max": 9.1
     }
   },
-  "trained_at": "2026-12-09T07:54:18Z",
-  "model_sha256": "0f1b0aea36bc01a79d66559416d862b42a35e03b36099ab3a734f98ced38a938"
+  "trained_at": "2026-12-09T08:21:15Z",
+  "model_sha256": "c0aa6b05712ebff9db56c6cb5bdb9a3a22f82713c088efc8f28e5253bdc0f94c"
 }

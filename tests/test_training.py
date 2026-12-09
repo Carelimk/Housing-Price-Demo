@@ -49,7 +49,8 @@ def test_training_selects_linear_model_and_recovers_coefficients() -> None:
     assert metadata["algorithm"] == "LinearRegression"
     assert "cross_validation" not in metadata
     assert "cv_folds" not in metadata["evaluation"]
-    assert metadata["training_samples"] == len(frame)
+    assert metadata["dataset_samples"] == len(frame)
+    assert metadata["training_samples"] == 64
     assert metadata["evaluation"]["training_samples"] == 64
     assert metadata["evaluation"]["test_samples"] == 16
     assert metadata["metrics"]["r2"] == pytest.approx(1.0, abs=1e-9)

@@ -57,6 +57,7 @@ def test_ingest_is_idempotent_and_training_reads_database() -> None:
     assert len(loaded) == len(records)
     pipeline, metadata = train_from_frame(loaded, data_source="postgresql")
     assert pipeline is not None
-    assert metadata["training_samples"] == len(records)
+    assert metadata["dataset_samples"] == len(records)
+    assert metadata["training_samples"] == 40
     assert metadata["evaluation"]["training_samples"] == 40
     assert metadata["evaluation"]["test_samples"] == 10
