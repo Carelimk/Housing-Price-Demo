@@ -16,12 +16,14 @@ def test_model_info_contract(client: TestClient) -> None:
     assert body["features"] == list(FEATURE_COLUMNS)
     assert set(body["coefficients"]) == set(FEATURE_COLUMNS)
     assert body["model_version"]
-    assert body["algorithm"] in {"LinearRegression", "Ridge"}
+    assert body["algorithm"] == "LinearRegression"
+    assert "cross_validation" not in body
     assert {"mae", "rmse", "r2"} == set(body["metrics"])
     assert body["metrics"]["mae"] >= 0
     assert body["metrics"]["rmse"] >= 0
     assert body["evaluation"]["training_samples"] > 0
     assert body["evaluation"]["test_samples"] > 0
+    assert "cv_folds" not in body["evaluation"]
     assert (
         body["evaluation"]["training_samples"] + body["evaluation"]["test_samples"]
         == 50

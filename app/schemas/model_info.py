@@ -21,20 +21,8 @@ class EvaluationInfo(BaseModel):
     method: str
     training_samples: int
     test_samples: int
-    cv_folds: int | None = None
     random_state: int | None = None
     test_size: float | None = None
-
-
-class CrossValidationResult(BaseModel):
-    """Cross-validation summary for one candidate algorithm."""
-
-    mae_mean: float
-    mae_std: float
-    rmse_mean: float
-    rmse_std: float
-    r2_mean: float
-    r2_std: float
 
 
 class FeatureRange(BaseModel):
@@ -58,7 +46,6 @@ class ModelInfoResponse(BaseModel):
     metrics: Metrics
     evaluation: EvaluationInfo
     feature_ranges: dict[str, FeatureRange] | None = None
-    cross_validation: dict[str, CrossValidationResult] | None = None
 
 
 class HealthResponse(BaseModel):

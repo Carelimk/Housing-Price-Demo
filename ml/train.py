@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -41,12 +40,8 @@ from app.core.constants import (
 from ml.data_access import create_db_engine, load_training_frame, validate_training_frame
 from ml.evaluate import (
     build_pipeline,
-    candidate_estimators,
-    cross_validate_candidates,
     extract_original_coefficients,
-    model_parameters,
     regression_metrics,
-    select_candidate,
 )
 from ml.ingest_training_data import read_and_validate_csv
 
@@ -63,7 +58,6 @@ def train_from_frame(
     model_version: str = MODEL_VERSION,
     test_size: float = 0.2,
     random_state: int = 42,
-    cv_folds: int = 5,
     data_source: str = "postgresql",
     trained_at: str | None = None,
 ) -> tuple[Pipeline, dict[str, Any]]:
@@ -75,8 +69,6 @@ def train_from_frame(
 
     if not 0 < test_size < 1:
         raise ValueError("test_size must be between 0 and 1")
-    if cv_folds < 2:
-        raise ValueError("cv_folds must be at least 2")
 
     data = validate_training_frame(frame)
     if len(data) < 10:
@@ -95,22 +87,14 @@ def train_from_frame(
     if len(x_test) < 2:
         raise ValueError("The hold-out test split must contain at least two rows")
 
-    cv_results = cross_validate_candidates(
-        x_train,
-        y_train,
-        cv_folds=cv_folds,
-        random_state=random_state,
-    )
-    selected = select_candidate(cv_results)
-
-    holdout_pipeline = build_pipeline(candidate_estimators()[selected]).fit(x_train, y_train)
+    holdout_pipeline = build_pipeline().fit(x_train, y_train)
     holdout_metrics = regression_metrics(y_test, holdout_pipeline.predict(x_test))
 
-    # Refit the selected configuration on all labelled rows for the serving
+    # Refit the same configuration on all labelled rows for the serving
     # artifact. Reported metrics remain hold-out metrics from the model above.
     # Fitting on a named DataFrame preserves feature names for the inference
     # path and avoids Scikit-learn's "fitted without feature names" warning.
-    final_pipeline = build_pipeline(candidate_estimators()[selected]).fit(
+    final_pipeline = build_pipeline().fit(
         data.loc[:, list(FEATURE_COLUMNS)],
         data.loc[:, TARGET_COLUMN],
     )
@@ -125,15 +109,13 @@ def train_from_frame(
     }
 
     evaluation_method = (
-        f"{round((1 - test_size) * 100):g}/{round(test_size * 100):g} hold-out test; "
-        f"{cv_folds}-fold cross-validation on training data"
+        f"{round((1 - test_size) * 100):g}/{round(test_size * 100):g} hold-out test"
     )
     metadata: dict[str, Any] = {
         "service_name": SERVICE_NAME,
         "model_name": MODEL_NAME,
         "model_version": model_version,
-        "algorithm": selected,
-        "algorithm_parameters": model_parameters(selected),
+        "algorithm": "LinearRegression",
         "target": TARGET_COLUMN,
         "features": list(FEATURE_COLUMNS),
         "training_samples": int(len(data)),
@@ -142,7 +124,6 @@ def train_from_frame(
             "method": evaluation_method,
             "training_samples": int(len(x_train)),
             "test_samples": int(len(x_test)),
-            "cv_folds": int(cv_folds),
             "random_state": int(random_state),
             "test_size": float(test_size),
         },
@@ -150,17 +131,6 @@ def train_from_frame(
             "mae": _round(holdout_metrics["mae"], 2),
             "rmse": _round(holdout_metrics["rmse"], 2),
             "r2": _round(holdout_metrics["r2"], 6),
-        },
-        "cross_validation": {
-            name: {
-                "mae_mean": _round(scores["mae_mean"], 2),
-                "mae_std": _round(scores["mae_std"], 2),
-                "rmse_mean": _round(scores["rmse_mean"], 2),
-                "rmse_std": _round(scores["rmse_std"], 2),
-                "r2_mean": _round(scores["r2_mean"], 6),
-                "r2_std": _round(scores["r2_std"], 6),
-            }
-            for name, scores in cv_results.items()
         },
         "coefficients": {feature: _round(value, 6) for feature, value in coefficients.items()},
         "intercept": _round(intercept, 6),
@@ -270,7 +240,6 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--test-size", type=float, default=0.2)
     parser.add_argument("--random-state", type=int, default=42)
-    parser.add_argument("--cv-folds", type=int, default=5)
     return parser
 
 
@@ -283,7 +252,6 @@ def main(argv: list[str] | None = None) -> int:
             model_version=args.model_version,
             test_size=args.test_size,
             random_state=args.random_state,
-            cv_folds=args.cv_folds,
             data_source=data_source,
         )
         model_path, metadata_path = save_artifacts(args.output_dir, pipeline, metadata)
@@ -302,20 +270,13 @@ def main(argv: list[str] | None = None) -> int:
         f"{metadata['evaluation']['training_samples']} train / "
         f"{metadata['evaluation']['test_samples']} test"
     )
-    print("Cross-validation (5-fold on the training split):")
-    for name, scores in metadata["cross_validation"].items():
-        marker = "  <-- selected" if name == metadata["algorithm"] else ""
-        print(
-            f"  {name:<18} MAE {scores['mae_mean']:>12,.2f} "
-            f"(+/-{scores['mae_std']:,.2f})  R2 {scores['r2_mean']:.4f}{marker}"
-        )
     print(
         "Hold-out metrics: "
         f"MAE {metadata['metrics']['mae']:,.2f}, "
         f"RMSE {metadata['metrics']['rmse']:,.2f}, "
         f"R2 {metadata['metrics']['r2']:.4f}"
     )
-    print(f"Selected algorithm: {metadata['algorithm']}")
+    print(f"Algorithm: {metadata['algorithm']}")
     print(f"Artifacts written: {model_path} and {metadata_path}")
     return 0
 

@@ -98,7 +98,6 @@ def model_info(
         metrics=Metrics(**metadata["metrics"]),
         evaluation=EvaluationInfo(**metadata["evaluation"]),
         feature_ranges=metadata.get("feature_ranges"),
-        cross_validation=metadata.get("cross_validation"),
     )
 
 

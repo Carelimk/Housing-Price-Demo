@@ -44,9 +44,11 @@ def synthetic_linear_frame(rows: int = 80) -> tuple[pd.DataFrame, dict[str, floa
 
 def test_training_selects_linear_model_and_recovers_coefficients() -> None:
     frame, expected_coefficients, expected_intercept = synthetic_linear_frame()
-    pipeline, metadata = train_from_frame(frame, cv_folds=5, random_state=42)
+    pipeline, metadata = train_from_frame(frame, random_state=42)
 
     assert metadata["algorithm"] == "LinearRegression"
+    assert "cross_validation" not in metadata
+    assert "cv_folds" not in metadata["evaluation"]
     assert metadata["training_samples"] == len(frame)
     assert metadata["evaluation"]["training_samples"] == 64
     assert metadata["evaluation"]["test_samples"] == 16

@@ -3,7 +3,6 @@
   "model_name": "Housing Price Prediction",
   "model_version": "1.0.0",
   "algorithm": "LinearRegression",
-  "algorithm_parameters": {},
   "target": "price",
   "features": [
     "square_footage",
@@ -17,10 +16,9 @@
   "training_samples": 50,
   "data_source": "postgresql",
   "evaluation": {
-    "method": "80/20 hold-out test; 5-fold cross-validation on training data",
+    "method": "80/20 hold-out test",
     "training_samples": 40,
     "test_samples": 10,
-    "cv_folds": 5,
     "random_state": 42,
     "test_size": 0.2
   },
@@ -28,24 +26,6 @@
     "mae": 7916.2,
     "rmse": 10277.05,
     "r2": 0.981124
-  },
-  "cross_validation": {
-    "LinearRegression": {
-      "mae_mean": 9047.2,
-      "mae_std": 3142.47,
-      "rmse_mean": 12821.57,
-      "rmse_std": 6456.9,
-      "r2_mean": 0.953638,
-      "r2_std": 0.060603
-    },
-    "Ridge": {
-      "mae_mean": 9611.32,
-      "mae_std": 2353.7,
-      "rmse_mean": 11117.46,
-      "rmse_std": 2400.23,
-      "r2_mean": 0.973985,
-      "r2_std": 0.015229
-    }
   },
   "coefficients": {
     "square_footage": -102.9164,
@@ -87,6 +67,6 @@
       "max": 9.1
     }
   },
-  "trained_at": "2026-12-09T04:31:00Z",
-  "model_sha256": "3d58d50373c7e3ebb1e1a0b787a16f96b13e8a8048bc9fa9251c19f86e85ab3b"
+  "trained_at": "2026-12-09T07:54:18Z",
+  "model_sha256": "0f1b0aea36bc01a79d66559416d862b42a35e03b36099ab3a734f98ced38a938"
 }

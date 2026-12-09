@@ -5,7 +5,7 @@ A containerised **FastAPI + Scikit-learn** regression service that predicts hous
 The service exposes:
 
 - `POST /api/v1/predict` — one house or a batch, using a `houses` array.
-- `GET /api/v1/model-info` — model identity, original-unit coefficients, intercept, held-out metrics, and cross-validation results.
+- `GET /api/v1/model-info` — model identity, original-unit coefficients, intercept, and held-out metrics.
 - `GET /health` — inference readiness (the model artifact is loaded and usable).
 - `GET /docs` — generated Swagger UI; `GET /openapi.json` — OpenAPI schema.
 
@@ -53,8 +53,8 @@ housing-price-ML/
 ├── ml/
 │   ├── ingest_training_data.py       # CSV validation + idempotent PostgreSQL upsert
 │   ├── data_access.py                # table definition + database helpers
-│   ├── evaluate.py                   # candidates, CV, metrics, coefficient conversion
-│   └── train.py                      # split, CV, hold-out evaluation, artifacts
+│   ├── evaluate.py                   # hold-out metrics and coefficient conversion
+│   └── train.py                      # 80/20 hold-out, final refit, artifacts
 ├── db/migrations/                    # Alembic migration and environment
 ├── artifacts/                        # committed trained artifact + metadata
 ├── data/                             # supplied training/prediction CSVs
@@ -189,7 +189,7 @@ Validation is all-or-nothing. A malformed row reports its CSV line and no rows a
 python -m ml.train
 ```
 
-This command reads from PostgreSQL, prints the candidate comparison and hold-out metrics, and atomically writes `artifacts/model.joblib` and `artifacts/model_metadata.json`.
+This command reads from PostgreSQL, prints the hold-out metrics, and atomically writes `artifacts/model.joblib` and `artifacts/model_metadata.json`.
 
 A development fallback that bypasses PostgreSQL is available for offline/CI work:
 
@@ -401,9 +401,8 @@ The response includes:
 - `model_version`, `algorithm`, `target`, `features`.
 - `coefficients` in the original feature units and `intercept`.
 - `metrics` (`mae`, `rmse`, `r2`) calculated on the untouched 20% hold-out split.
-- `evaluation` (`method`, training/test sample counts, folds, seed).
+- `evaluation` (`method`, training/test sample counts, seed).
 - `feature_ranges` (observed training range; drives warnings).
-- `cross_validation` (per-candidate 5-fold results).
 
 ### 7.6 Error contract
 
@@ -453,13 +452,12 @@ Observed training ranges:
 
 1. Read all labelled rows from PostgreSQL in `id` order.
 2. Split 80/20 into train/hold-out with a fixed seed (`random_state=42`).
-3. Run 5-fold cross-validation on the **training portion only** to compare `LinearRegression` and `Ridge(alpha=1.0)`.
-4. Select by mean cross-validation MAE (Linear Regression wins exact ties).
-5. Evaluate the selected configuration once on the untouched hold-out set.
-6. Refit the selected configuration on all 50 rows for the serving artifact.
-7. Store the fitted pipeline plus metadata and a model checksum.
+3. Fit `LinearRegression` on the 40-row training portion.
+4. Evaluate it once on the untouched 10-row hold-out set.
+5. Refit the same configuration on all 50 rows for the serving artifact.
+6. Store the fitted pipeline plus metadata and a model checksum.
 
-`StandardScaler` is inside the `Pipeline`, so scaling is fitted per fold and cannot leak test information. Coefficients are converted back to original feature units for `model-info`.
+`StandardScaler` is inside the `Pipeline`, so scaling is fitted only on the data passed to `fit`. Coefficients are converted back to original feature units for `model-info`.
 
 ### 8.3 Actual results
 
@@ -475,16 +473,7 @@ Observed training ranges:
 | Hold-out test | 10 |
 | Final refit (all labelled rows) | 50 |
 
-Selected algorithm: **LinearRegression**.
-
-Cross-validation means on the training split:
-
-| Candidate | CV MAE | CV RMSE | CV R² |
-|---|---:|---:|---:|
-| LinearRegression | 9,047.20 | 12,821.57 | 0.953638 |
-| Ridge (alpha=1.0) | 9,611.32 | 11,117.46 | 0.973985 |
-
-Selection is by mean CV MAE as specified. Ridge has a lower CV RMSE and higher CV R², but its CV MAE is higher, so Linear Regression is the selected candidate.
+Algorithm: **LinearRegression**.
 
 Coefficients in original units (from the final all-data refit):
 
@@ -503,7 +492,7 @@ Intercept: **-299,786.610533**.
 ### 8.4 Limitations
 
 - The dataset is very small (50 rows) and appears synthetic. Metrics on a 10-row hold-out split are noisy and are **not** evidence of real-world market accuracy.
-- Only linear models are compared. Tree-based models are intentionally out of scope for the initial version because `model-info` must expose coefficients.
+- The implementation uses a single `LinearRegression` model. Candidate-model comparison and tree-based models are intentionally out of scope for this simplified version, which keeps `model-info` coefficients straightforward.
 - The features are correlated in this small sample (larger houses also tend to have more bedrooms, larger lots, and higher school ratings), so individual coefficient signs should not be interpreted causally.
 - The model predicts the dataset's price unit; it does not account for location, condition, renovations, or time-on-market beyond the seven supplied features.
 - Inputs outside the observed training ranges are accepted with a warning rather than silently clipped. Predictions there are extrapolations.
@@ -614,7 +603,7 @@ docker run --rm -p 8000:8000 housing-price-ml:1.0.1
 - PostgreSQL access is needed only by offline ingestion/training. The API should not receive database credentials in production.
 - The service has no authentication because Task 1 is an internal demo API; add authentication at the gateway or application layer before exposing it publicly.
 - The training table should be read-only for consumers; Task 2 market analytics should use a separate read-only role or data-access layer.
-- Metrics are reported from a single small hold-out split. For any real deployment, use a larger dataset, repeated CV, and a time-based validation strategy.
+- Metrics are reported from a single small hold-out split. For any real deployment, use a larger dataset and a proper external validation strategy; do not treat this demo's metrics as market accuracy.
 
 ---
 

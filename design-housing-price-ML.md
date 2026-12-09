@@ -1,9 +1,14 @@
 # Housing Price ML Service — Design Document
 
-**Service name:** `housing-price-ML`  
-**Document status:** Initial implementation design  
-**Scope:** Task 1 — Housing Price Prediction Model API  
+**Service name:** `housing-price-ML`
+
+**Document status:** Initial implementation design (historical)
+
+**Scope:** Task 1 — Housing Price Prediction Model API
+
 **Primary technologies:** Python 3.12+, FastAPI, Scikit-learn, PostgreSQL, Docker
+
+> **Implementation note:** The delivered implementation uses a fixed `LinearRegression` model and a single 80/20 hold-out evaluation. Ridge Regression and 5-fold cross-validation were removed at the project owner's request after this design was written. The current behavior and acceptance criteria are documented in `README.md`; this file remains the original design record.
 
 ---
 
@@ -246,7 +251,6 @@ Task 2 also requires market statistics from the housing dataset. That requiremen
 1. **Linear Regression** — baseline model, simple and easy to explain.
 
 
-Do not assume Ridge is better. Select the final model based on measured validation performance and model simplicity.
 Tree-based models such as Random Forest or Gradient Boosting are not first-choice candidates for the initial implementation because the described dataset contains only about 50 labelled rows and the required `model-info` endpoint specifically calls for coefficients. They can be evaluated later if the data volume and task requirements justify them.
 
 ### 5.2 Training workflow
