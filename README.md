@@ -129,14 +129,7 @@ housing_estimator_db
     └── alembic_version
 ```
 
-The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. This repository is now **greenfield**: Task 1, App 1 and App 2 initial migrations create the target schemas directly. There is no legacy `public` compatibility path.
-
-If your local volume was created before the greenfield schema change, reset the demo data once:
-
-```powershell
-docker compose down -v
-docker compose up --build -d
-```
+The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. 
 
 The demo data is re-seeded by `ml-bootstrap`.
 
