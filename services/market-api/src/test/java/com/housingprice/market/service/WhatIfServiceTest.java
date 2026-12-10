@@ -26,14 +26,14 @@ class WhatIfServiceTest {
     private final WhatIfService service = new WhatIfService(repository, mlClient);
 
     private final HouseFeatures house = new HouseFeatures(
-            1400, 3, new BigDecimal("2.0"), 1995,
+            1400, new BigDecimal("3.0"), new BigDecimal("2.0"), 1995,
             new BigDecimal("6500"), new BigDecimal("4.0"), new BigDecimal("7.8")
     );
 
     @Test
     void calculatesDeltaAgainstBaseline() {
         when(repository.findById(1)).thenReturn(Optional.of(new PropertyRow(
-                1, 1550, 3, new BigDecimal("2.0"), 1997,
+                1, 1550, new BigDecimal("3.0"), new BigDecimal("2.0"), 1997,
                 new BigDecimal("6800"), new BigDecimal("4.1"), new BigDecimal("7.6"),
                 new BigDecimal("185000"), new BigDecimal("119.35")
         )));

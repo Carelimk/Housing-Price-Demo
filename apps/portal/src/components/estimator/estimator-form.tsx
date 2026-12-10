@@ -26,7 +26,7 @@ const fields: {
   placeholder: string;
 }[] = [
   { name: "square_footage", step: "1", min: 1, placeholder: "1550" },
-  { name: "bedrooms", step: "1", min: 0, placeholder: "3" },
+  { name: "bedrooms", step: "0.5", min: 0, placeholder: "3" },
   { name: "bathrooms", step: "0.5", min: 0, placeholder: "2" },
   { name: "year_built", step: "1", min: 1800, max: 2100, placeholder: "1997" },
   { name: "lot_size", step: "100", min: 1, placeholder: "6800" },

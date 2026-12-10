@@ -9,7 +9,6 @@ export const houseSchema = z.object({
     .positive("Square footage must be greater than zero"),
   bedrooms: z
     .number({ error: "Bedrooms must be a number" })
-    .int("Bedrooms must be a whole number")
     .min(0, "Bedrooms cannot be negative"),
   bathrooms: z
     .number({ error: "Bathrooms must be a number" })

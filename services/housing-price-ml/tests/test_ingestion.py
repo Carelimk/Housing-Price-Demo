@@ -93,6 +93,16 @@ def test_non_integer_square_footage_fails(tmp_path: Path) -> None:
     assert any("square_footage=1550.5 must be an integer" in error for error in errors)
 
 
+def test_fractional_bedrooms_warns_but_is_accepted(tmp_path: Path) -> None:
+    row = list(VALID_ROW)
+    row[2] = 2.5
+    path = write_csv(tmp_path / "fractional-bedrooms.csv", [row])
+    frame, errors, warnings = read_and_validate_csv(path)
+    assert errors == []
+    assert frame.loc[0, "bedrooms"] == 2.5
+    assert any("bedrooms=2.5 is not an integer" in warning for warning in warnings)
+
+
 def test_duplicate_feature_rows_only_warn(tmp_path: Path) -> None:
     second = list(VALID_ROW)
     second[0] = 2

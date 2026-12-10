@@ -72,7 +72,7 @@ The Task 1 ML service must be reachable at `ML_SERVICE_URL` (default `http://loc
 python -m pytest -q
 ```
 
-Expected: 12 passed. API tests override the repository and ML client dependencies, so they do not require PostgreSQL or the ML container. One test asserts that the OpenAPI `EstimateCreate` example is valid and returns `201`.
+Expected: 13 passed. API tests override the repository and ML client dependencies, so they do not require PostgreSQL or the ML container. Tests cover the OpenAPI `EstimateCreate` example, fractional bedrooms, and API validation.
 
 ## Configuration
 

@@ -32,7 +32,7 @@ housing_training_data = Table(
     metadata,
     Column("id", Integer, primary_key=True, autoincrement=False),
     Column("square_footage", Integer, nullable=False),
-    Column("bedrooms", SmallInteger, nullable=False),
+    Column("bedrooms", Numeric(4, 1), nullable=False),
     Column("bathrooms", Numeric(4, 1), nullable=False),
     Column("year_built", SmallInteger, nullable=False),
     Column("lot_size", Numeric(12, 2), nullable=False),
@@ -155,7 +155,7 @@ def as_records(frame: pd.DataFrame) -> list[dict[str, Any]]:
             {
                 "id": int(row.id),
                 "square_footage": int(row.square_footage),
-                "bedrooms": int(row.bedrooms),
+                "bedrooms": float(row.bedrooms),
                 "bathrooms": float(row.bathrooms),
                 "year_built": int(row.year_built),
                 "lot_size": float(row.lot_size),

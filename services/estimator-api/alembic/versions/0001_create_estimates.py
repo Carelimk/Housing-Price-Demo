@@ -24,7 +24,7 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("label", sa.String(length=80), nullable=True),
         sa.Column("square_footage", sa.Integer(), nullable=False),
-        sa.Column("bedrooms", sa.SmallInteger(), nullable=False),
+        sa.Column("bedrooms", sa.Numeric(4, 1), nullable=False),
         sa.Column("bathrooms", sa.Numeric(4, 1), nullable=False),
         sa.Column("year_built", sa.SmallInteger(), nullable=False),
         sa.Column("lot_size", sa.Numeric(12, 2), nullable=False),

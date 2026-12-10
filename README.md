@@ -129,13 +129,16 @@ housing_estimator_db
     └── alembic_version
 ```
 
-The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. Existing volumes are upgraded in place:
+The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. This repository is now **greenfield**: Task 1, App 1 and App 2 initial migrations create the target schemas directly. There is no legacy `public` compatibility path.
 
-- Task 1 Alembic revision `0002` moves `public.housing_training_data` to `training`.
-- App 1 Alembic moves a legacy `public.alembic_version` to `estimator`.
-- App 2 Flyway `V2` replaces the view with one reading `training.housing_training_data`; a temporary public compatibility view used during migration is removed.
+If your local volume was created before the greenfield schema change, reset the demo data once:
 
-No manual `ALTER TABLE` is required.
+```powershell
+docker compose down -v
+docker compose up --build -d
+```
+
+The demo data is re-seeded by `ml-bootstrap`.
 
 Inspect:
 
@@ -174,6 +177,39 @@ python -m ml.train
 ```
 
 `python -m ml.train` splits the 50 labelled rows 80/20: 40 rows fit the model, 10 rows are the untouched hold-out, and the **40-row model** is saved as the serving artifact. The unlabelled `Test Data For Prediction.csv` is used for prediction smoke tests only.
+
+### Bedroom and bathroom precision
+
+Both `bedrooms` and `bathrooms` are stored and accepted as `NUMERIC(4,1)` / decimal values across Task 1, App 1 and App 2.
+
+The supplied CSV contains many bathrooms ending in `.5` (for example `2.5`), which strongly suggests a real business meaning: a half-bath or a shared bathroom. Bedrooms are integers in this CSV, but the API and database also accept fractional values for future data.
+
+The importer **accepts fractional bedrooms but emits a warning** such as:
+
+```text
+WARNING: line 2: bedrooms=2.5 is not an integer; accepted, but review whether fractional bedrooms have business meaning
+```
+
+In a real production project we would ask the data owner whether fractional bedrooms are legitimate (for example a studio plus a den) before treating them as normal. We would not silently coerce them to integers, because that would change the meaning of the input.
+
+### Retrain pipeline
+
+Training is a batch job, separate from inference:
+
+```powershell
+Set-Location services\housing-price-ml
+$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
+python -m ml.retrain_pipeline --dry-run
+python -m ml.retrain_pipeline --min-r2 0.80
+```
+
+The job validates the database snapshot, trains the same 80/20 candidate, applies a quality gate, writes the report and atomically promotes the artifact. It does not hot-reload the running API; rebuild/restart `housing-price-ml` after promotion. Compose profile:
+
+```powershell
+docker compose --profile retrain run --rm ml-retrain
+```
+
+See [retrain pipeline](docs/retrain.md) and [model card](docs/model-card.md) for the model limitations and diagnostics.
 
 Current hold-out metrics:
 
@@ -318,9 +354,9 @@ The market API runs Flyway on startup as the `housing` migration owner, creates 
 
 | Check | Command | Expected |
 |---|---|---|
-| Task 1 tests | `python -m pytest -q` in `services/housing-price-ml` | 38 passed, 1 skipped |
+| Task 1 tests | `python -m pytest -q` in `services/housing-price-ml` | 43 passed, 1 skipped |
 | Task 1 DB integration | `pytest -m integration` with `TEST_DATABASE_URL` | 1 passed |
-| App 1 tests | `python -m pytest -q` in `services/estimator-api` | 12 passed |
+| App 1 tests | `python -m pytest -q` in `services/estimator-api` | 13 passed |
 | App 2 tests | `mvn test` in `services/market-api` | 13 passed |
 | Portal typecheck/build | `npm run build` in `apps/portal` | build succeeds |
 | Portal E2E | `npm run test:e2e` in `apps/portal` | 4 passed |
@@ -334,20 +370,22 @@ The market API runs Flyway on startup as the `housing` migration owner, creates 
 
 Verified in this workspace:
 
-- `docker compose ps`: PostgreSQL, Task 1 ML, estimator API, market API, and portal all `healthy`.
-- `POST /api/v1/estimates` returned `201`; the record was present in `housing_estimator_db.estimator.estimates`.
+- Local services: Task 1, App 1, market API and portal were started against the greenfield database; portal `/market` returned `200`.
+- `POST /api/v1/estimates` returned `201` and persisted a decimal-bedroom estimate (`bedrooms=2.5`).
 - `POST /api/v1/estimates/compare` with two IDs returned `200`; a one-ID request returned `422`.
 - `POST /api/v1/market/what-if` returned `200` with baseline, prediction, delta, and model version.
 - `GET /api/v1/market/statistics?group_by=bedrooms` returned the 2/3/4-bedroom buckets.
-- Existing-volume upgrade and fresh reset both reached the target: `public` contains no business/version objects; `training.housing_training_data` has 50 rows; `training.alembic_version` is `0002`; `analytics.flyway_schema_history` is at `V2`; `estimator.alembic_version` is `0001`.
-- Fresh `docker compose down -v` then `docker compose up --build -d`: `ml-bootstrap` and `estimator-migrate` exited 0; `training.housing_training_data` and `analytics.v_market_properties` both contained 50 rows.
+- Greenfield reset: `public` contains no business/version objects; `training.housing_training_data` has 50 rows; `training.alembic_version` is `0001`; `analytics.flyway_schema_history` is at `V1`; `estimator.alembic_version` is `0001`.
+- Greenfield database reset: `training.housing_training_data` and `analytics.v_market_properties` both contained 50 rows after migration and seed.
 - Swagger/OpenAPI: `/overview`, `/statistics`, `/properties` and both exports expose individual filter parameters; `/statistics` without `group_by` returned `200` using the documented `bedrooms` default; all documented no-argument GETs returned `200`.
 - What-if Swagger example (`baseline_id: 1`) returned `200`, `$270,383.69`, delta `+$85,383.69`.
 - Playwright: 4 passed (App 1 create → history → compare; App 1 validation; portal navigation to market; App 2 filters/what-if/CSV/PDF).
 - `market_reader` could select the analytics view but an `INSERT` into `training.housing_training_data` was denied.
 - Cache jitter test: 100 sampled TTLs stayed in `[base, base + 10%]`; `expireAfterRead` left the deadline unchanged.
-- Task 1: 38 passed, 1 skipped; Task 1 DB integration: 1 passed.
-- App 1: 12 passed; App 2: 13 passed; portal production build succeeded.
+- Decimal contract: Task 1 accepted `bedrooms=2.5` (`200`); App 1 persisted it (`201`); App 2 returned a decimal filter option and a matching property row.
+- Retrain dry-run against PostgreSQL: 50 rows, 40/10 split, `R²=0.981124`; diagnostics reported max VIF `212.167` and coefficient-sign warnings for square footage, bedrooms, and distance.
+- Task 1: 43 passed, 1 skipped; Task 1 DB integration: 1 passed.
+- App 1: 13 passed; App 2: 13 passed; portal production build succeeded.
 
 Acceptance criteria:
 
@@ -373,6 +411,9 @@ Acceptance criteria:
 - [Task 2 design](docs/task2-Next.js-App1-design.md)
 - [App 2 design](docs/task2-app2-design.md)
 - [Task 1 historical design](docs/task1-design.md)
+- [Model card](docs/model-card.md)
+- [Retrain pipeline](docs/retrain.md)
+- [Testing strategy](docs/testing-strategy.md)
 - [Task 1 service README](services/housing-price-ml/README.md)
 - [App 1 backend README](services/estimator-api/README.md)
 - [App 2 backend README](services/market-api/README.md)
@@ -380,7 +421,9 @@ Acceptance criteria:
 
 ## Known limitations
 
-- The ML dataset is small and synthetic; hold-out metrics are noisy, and coefficients are not causal.
+- The ML dataset is small and synthetic; hold-out metrics are noisy, and coefficients are not causal. See [model card](docs/model-card.md).
+- The CSV has meaningful fractional bathrooms; fractional bedrooms are accepted but the importer warns because their business meaning is unconfirmed.
+- The retrain pipeline promotes an artifact but does not hot-reload the running Task 1 container; rebuild/restart it after promotion.
 - App 1 history is global and unauthenticated; it is a demo only.
 - App 2 uses Caffeine only; Redis is intentionally a future extension for multi-instance deployments.
 - TTL jitter reduces synchronized expiry inside one process; multiple instances would still need a shared cache or coordinated refresh.

@@ -6,7 +6,7 @@ import java.util.List;
 public record FilterOptionsResponse(
         Range<BigDecimal> price,
         Range<Integer> squareFootage,
-        List<Integer> bedrooms,
+        List<BigDecimal> bedrooms,
         List<BigDecimal> bathrooms,
         Range<Integer> yearBuilt,
         Range<BigDecimal> lotSize,

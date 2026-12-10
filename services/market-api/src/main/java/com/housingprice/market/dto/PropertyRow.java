@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 public record PropertyRow(
         int id,
         int squareFootage,
-        int bedrooms,
+        BigDecimal bedrooms,
         BigDecimal bathrooms,
         int yearBuilt,
         BigDecimal lotSize,

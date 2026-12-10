@@ -13,7 +13,7 @@ import java.util.Objects;
 public record MarketFilter(
         BigDecimal priceMin,
         BigDecimal priceMax,
-        List<Integer> bedrooms,
+        List<BigDecimal> bedrooms,
         BigDecimal bathroomsMin,
         Integer yearMin,
         Integer yearMax,
@@ -23,9 +23,10 @@ public record MarketFilter(
 ) {
     public MarketFilter normalized() {
         var normalizedBedrooms = bedrooms == null
-                ? List.<Integer>of()
+                ? List.<BigDecimal>of()
                 : bedrooms.stream()
                         .filter(Objects::nonNull)
+                        .map(MarketFilter::normalize)
                         .distinct()
                         .sorted()
                         .toList();
@@ -60,7 +61,7 @@ public record MarketFilter(
         if (schoolMin != null && schoolMin.compareTo(BigDecimal.TEN) > 0) {
             throw new BadRequestException("school_min cannot exceed 10");
         }
-        if (bedrooms.stream().anyMatch(value -> value == null || value < 0)) {
+        if (bedrooms.stream().anyMatch(value -> value == null || value.signum() < 0)) {
             throw new BadRequestException("bedrooms values must be non-negative");
         }
     }
@@ -69,7 +70,7 @@ public record MarketFilter(
         String canonical = String.join("|",
                 text(priceMin),
                 text(priceMax),
-                bedrooms.stream().map(String::valueOf).reduce("", (a, b) -> a + "," + b),
+                bedrooms.stream().map(MarketFilter::text).reduce("", (a, b) -> a + "," + b),
                 text(bathroomsMin),
                 text(yearMin),
                 text(yearMax),

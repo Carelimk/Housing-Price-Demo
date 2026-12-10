@@ -16,6 +16,13 @@ def test_single_prediction(client: TestClient, valid_house: dict) -> None:
     assert isinstance(prediction["warnings"], list)
 
 
+def test_fractional_bedrooms_are_accepted(client: TestClient, valid_house: dict) -> None:
+    valid_house["bedrooms"] = 3.5
+    response = client.post("/api/v1/predict", json={"houses": [valid_house]})
+    assert response.status_code == 200
+    assert response.json()["predictions"][0]["predicted_price"] > 0
+
+
 def test_batch_preserves_order_and_matches_single_calls(
     client: TestClient, valid_house: dict
 ) -> None:

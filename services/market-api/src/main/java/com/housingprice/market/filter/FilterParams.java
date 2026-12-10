@@ -18,7 +18,7 @@ public class FilterParams {
     private BigDecimal priceMax;
 
     @Schema(name = "bedrooms", description = "Repeatable bedroom filter")
-    private List<Integer> bedrooms = new ArrayList<>();
+    private List<BigDecimal> bedrooms = new ArrayList<>();
 
     @Schema(name = "bathrooms_min", description = "Minimum bathrooms")
     private BigDecimal bathroomsMin;
@@ -88,11 +88,11 @@ public class FilterParams {
         this.priceMax = priceMax;
     }
 
-    public List<Integer> getBedrooms() {
+    public List<BigDecimal> getBedrooms() {
         return bedrooms;
     }
 
-    public void setBedrooms(List<Integer> bedrooms) {
+    public void setBedrooms(List<BigDecimal> bedrooms) {
         this.bedrooms = bedrooms == null ? new ArrayList<>() : bedrooms;
     }
 

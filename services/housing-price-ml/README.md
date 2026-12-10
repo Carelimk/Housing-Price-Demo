@@ -72,6 +72,17 @@ python -m ml.train
 
 `python -m ml.train` uses an 80/20 split: 40 rows fit the model, 10 rows provide the hold-out metrics, and the **same 40-row model** is saved as the serving artifact. The 10 hold-out rows are never used for fitting. The unlabelled `data/Test Data For Prediction.csv` file is only for prediction smoke tests.
 
+`bedrooms` and `bathrooms` both allow one decimal place. The supplied CSV has meaningful half-bath values (for example `2.5`); bedrooms are integers in this dataset but the API accepts decimals for future data. Ingestion emits a warning for a fractional bedroom instead of silently coercing it. In production, ask the data owner whether fractional bedrooms have business meaning before changing the contract.
+
+Retrain from the current database snapshot with a quality gate:
+
+```powershell
+python -m ml.retrain_pipeline --dry-run
+python -m ml.retrain_pipeline --min-r2 0.80
+```
+
+See [`docs/retrain.md`](../../docs/retrain.md) and [`docs/model-card.md`](../../docs/model-card.md).
+
 Run the API:
 
 ```powershell
@@ -123,7 +134,7 @@ Historical design notes are in [`docs/task1-design.md`](../../docs/task1-design.
 python -m pytest -q
 ```
 
-Expected: 38 passed, 1 skipped (the opt-in PostgreSQL integration test).
+Expected: 43 passed, 1 skipped (the opt-in PostgreSQL integration test).
 
 Optional database integration test:
 

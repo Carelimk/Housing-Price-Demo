@@ -21,7 +21,7 @@ import type { MarketFilterOptions, MarketProperty, WhatIfResult } from "@/types/
 
 const fields = [
   { key: "squareFootage", label: "Square footage", step: "1", min: 1 },
-  { key: "bedrooms", label: "Bedrooms", step: "1", min: 0 },
+  { key: "bedrooms", label: "Bedrooms", step: "0.5", min: 0 },
   { key: "bathrooms", label: "Bathrooms", step: "0.5", min: 0 },
   { key: "yearBuilt", label: "Year built", step: "1", min: 1800 },
   { key: "lotSize", label: "Lot size", step: "100", min: 1 },

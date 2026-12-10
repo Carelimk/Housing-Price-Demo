@@ -28,7 +28,7 @@ class ExportServiceTest {
     );
 
     private final PropertyRow row = new PropertyRow(
-            1, 1550, 3, new BigDecimal("2.0"), 1997,
+            1, 1550, new BigDecimal("3.0"), new BigDecimal("2.0"), 1997,
             new BigDecimal("6800"), new BigDecimal("4.1"), new BigDecimal("7.6"),
             new BigDecimal("185000"), new BigDecimal("119.35")
     );

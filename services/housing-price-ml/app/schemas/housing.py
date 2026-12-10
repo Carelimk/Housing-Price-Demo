@@ -33,10 +33,13 @@ class HouseFeatures(BaseModel):
         description="Property floor area in square feet. Must be a positive integer.",
         examples=[1550],
     )
-    bedrooms: int = Field(
+    bedrooms: float = Field(
         ge=0,
-        description="Number of bedrooms. Must be a non-negative integer.",
-        examples=[3],
+        description=(
+            "Number of bedrooms. Fractional values are accepted; imports warn "
+            "when a value is not an integer."
+        ),
+        examples=[3.0],
     )
     bathrooms: float = Field(
         ge=0,

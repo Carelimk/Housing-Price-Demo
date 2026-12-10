@@ -31,7 +31,7 @@ public class MarketRepository {
     private static final RowMapper<PropertyRow> PROPERTY_ROW_MAPPER = (rs, rowNum) -> new PropertyRow(
             rs.getInt("id"),
             rs.getInt("square_footage"),
-            rs.getInt("bedrooms"),
+            rs.getBigDecimal("bedrooms"),
             rs.getBigDecimal("bathrooms"),
             rs.getInt("year_built"),
             rs.getBigDecimal("lot_size"),
@@ -65,8 +65,8 @@ public class MarketRepository {
                 FROM %s
                 """.formatted(VIEW);
 
-        List<Integer> bedrooms = jdbc.getJdbcTemplate().queryForList(
-                "SELECT DISTINCT bedrooms FROM " + VIEW + " ORDER BY bedrooms", Integer.class);
+        List<BigDecimal> bedrooms = jdbc.getJdbcTemplate().queryForList(
+                "SELECT DISTINCT bedrooms FROM " + VIEW + " ORDER BY bedrooms", BigDecimal.class);
         List<BigDecimal> bathrooms = jdbc.getJdbcTemplate().queryForList(
                 "SELECT DISTINCT bathrooms FROM " + VIEW + " ORDER BY bathrooms", BigDecimal.class);
 

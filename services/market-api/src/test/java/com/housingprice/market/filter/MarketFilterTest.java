@@ -14,15 +14,19 @@ class MarketFilterTest {
     @Test
     void normalizesBedroomsAndProducesStableHash() {
         MarketFilter first = new MarketFilter(
-                new BigDecimal("200000"), null, List.of(3, 2, 3),
+                new BigDecimal("200000"), null,
+                List.of(new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("3.0")),
                 null, null, null, null, null, null
         ).normalized();
         MarketFilter second = new MarketFilter(
-                new BigDecimal("200000.00"), null, List.of(2, 3),
+                new BigDecimal("200000.00"), null,
+                List.of(new BigDecimal("2"), new BigDecimal("3")),
                 null, null, null, null, null, null
         ).normalized();
 
-        assertThat(first.bedrooms()).containsExactly(2, 3);
+        assertThat(first.bedrooms()).containsExactly(
+                new BigDecimal("2"), new BigDecimal("3")
+        );
         assertThat(first.filterHash()).isEqualTo(second.filterHash());
     }
 

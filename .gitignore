@@ -32,6 +32,9 @@ blob-report/
 .tools/
 target/
 
+# Generated retrain report
+services/housing-price-ml/artifacts/retrain-report.json
+
 # Local artefacts and logs
 *.log
 **/artifacts/*.tmp

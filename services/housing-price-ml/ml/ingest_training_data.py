@@ -35,8 +35,9 @@ from ml.data_access import (
 
 DEFAULT_CSV = PROJECT_ROOT / "data" / "House Price Dataset.csv"
 
-INTEGER_COLUMNS = ("id", "square_footage", "bedrooms", "year_built")
+INTEGER_COLUMNS = ("id", "square_footage", "year_built")
 DECIMAL_PLACES = {
+    "bedrooms": 1,
     "bathrooms": 1,
     "lot_size": 2,
     "distance_to_city_center": 2,
@@ -139,7 +140,15 @@ def read_and_validate_csv(path: Path) -> tuple[pd.DataFrame, list[str], list[str
             if not _check_scale(values[column], column, offset, errors):
                 continue
             value = values[column]
-            if column == "bathrooms" and value < 0:
+            if column == "bedrooms":
+                if value < 0:
+                    errors.append(f"line {offset}: bedrooms must be zero or greater")
+                elif value != value.to_integral_value():
+                    warnings.append(
+                        f"line {offset}: bedrooms={value} is not an integer; "
+                        "accepted, but review whether fractional bedrooms have business meaning"
+                    )
+            elif column == "bathrooms" and value < 0:
                 errors.append(f"line {offset}: bathrooms must be zero or greater")
             elif column == "lot_size" and value <= 0:
                 errors.append(f"line {offset}: lot_size must be greater than zero")
@@ -168,7 +177,7 @@ def read_and_validate_csv(path: Path) -> tuple[pd.DataFrame, list[str], list[str
             {
                 "id": source_id,
                 "square_footage": int(values["square_footage"]),
-                "bedrooms": int(values["bedrooms"]),
+                "bedrooms": float(values["bedrooms"]),
                 "bathrooms": float(values["bathrooms"]),
                 "year_built": int(values["year_built"]),
                 "lot_size": float(values["lot_size"]),

@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 
@@ -17,9 +16,9 @@ public record HouseFeatures(
         @Schema(name = "square_footage", example = "1400")
         Integer squareFootage,
 
-        @NotNull @PositiveOrZero
-        @Schema(name = "bedrooms", example = "3")
-        Integer bedrooms,
+        @NotNull @DecimalMin("0.0")
+        @Schema(name = "bedrooms", example = "3.0")
+        BigDecimal bedrooms,
 
         @NotNull @DecimalMin("0.0")
         @Schema(name = "bathrooms", example = "2.0")

@@ -13,7 +13,7 @@ class HouseFeatures(BaseModel):
     model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
 
     square_footage: int = Field(gt=0, examples=[1550])
-    bedrooms: int = Field(ge=0, examples=[3])
+    bedrooms: float = Field(ge=0, examples=[3.0])
     bathrooms: float = Field(ge=0, examples=[2.0])
     year_built: int = Field(ge=1800, le=2100, examples=[1997])
     lot_size: float = Field(gt=0, examples=[6800])

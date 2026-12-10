@@ -56,6 +56,22 @@ services:
       retries: 5
       start_period: 10s
 
+  ml-retrain:
+    profiles: ["retrain"]
+    build:
+      context: ./services/housing-price-ml
+    image: housing-price-ml:1.0.0
+    command: ["python", "-m", "ml.retrain_pipeline"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-housing}:${POSTGRES_PASSWORD:-housing}@postgres:5432/housing_price_db
+    volumes:
+      - ./services/housing-price-ml/artifacts:/app/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-bootstrap:
+        condition: service_completed_successfully
+
   estimator-migrate:
     build:
       context: ./services/estimator-api

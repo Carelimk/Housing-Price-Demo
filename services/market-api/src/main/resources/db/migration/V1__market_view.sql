@@ -38,7 +38,7 @@ SELECT
         WHEN distance_to_city_center < 7 THEN '5-7'
         ELSE '7+'
     END AS distance_band
-FROM public.housing_training_data;
+FROM training.housing_training_data;
 
 DO $$
 BEGIN

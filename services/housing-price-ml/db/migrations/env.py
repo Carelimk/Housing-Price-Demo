@@ -31,26 +31,9 @@ target_metadata = None
 
 
 def _prepare_schema(connection) -> None:
-    """Create the target schema and move the legacy version table once.
-
-    Existing volumes created before the schema normalization have
-    ``public.housing_training_data`` and ``public.alembic_version``. The data
-    table is moved by revision 0002; the version table must move before Alembic
-    configures its migration context, otherwise Alembic would think the
-    database is at revision zero and try to recreate the table.
-    """
+    """Create the target schema before Alembic creates its version table."""
 
     connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
-    public_version = connection.execute(
-        text("SELECT to_regclass('public.alembic_version')")
-    ).scalar()
-    training_version = connection.execute(
-        text(f"SELECT to_regclass('{SCHEMA}.alembic_version')")
-    ).scalar()
-    if public_version and not training_version:
-        connection.execute(
-            text(f"ALTER TABLE public.alembic_version SET SCHEMA {SCHEMA}")
-        )
     connection.commit()
 
 

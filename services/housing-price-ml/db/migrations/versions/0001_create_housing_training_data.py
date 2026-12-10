@@ -22,7 +22,7 @@ def upgrade() -> None:
         "housing_training_data",
         sa.Column("id", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("square_footage", sa.Integer(), nullable=False),
-        sa.Column("bedrooms", sa.SmallInteger(), nullable=False),
+        sa.Column("bedrooms", sa.Numeric(4, 1), nullable=False),
         sa.Column("bathrooms", sa.Numeric(4, 1), nullable=False),
         sa.Column("year_built", sa.SmallInteger(), nullable=False),
         sa.Column("lot_size", sa.Numeric(12, 2), nullable=False),

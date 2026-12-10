@@ -36,6 +36,16 @@ def test_create_and_persist_estimate(client: TestClient, repository, ml_client) 
     assert ml_client.calls == [HOUSE]
 
 
+def test_fractional_bedrooms_are_accepted(client: TestClient) -> None:
+    house = {**HOUSE, "bedrooms": 3.5}
+    response = client.post(
+        "/api/v1/estimates",
+        json={"label": "Fractional bedrooms", "house": house},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["house"]["bedrooms"] == 3.5
+
+
 def test_history_is_newest_first_and_paginated(client: TestClient) -> None:
     first = create(client, "First")
     second = create(client, "Second")

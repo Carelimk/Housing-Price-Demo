@@ -46,7 +46,7 @@ class Estimate(Base):
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     square_footage: Mapped[int] = mapped_column(Integer, nullable=False)
-    bedrooms: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    bedrooms: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
     bathrooms: Mapped[Decimal] = mapped_column(Numeric(4, 1), nullable=False)
     year_built: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     lot_size: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

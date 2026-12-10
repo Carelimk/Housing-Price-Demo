@@ -30,19 +30,9 @@ target_metadata = Base.metadata
 
 
 def _prepare_schema(connection) -> None:
-    """Create the estimator schema and move the legacy version table once."""
+    """Create the target schema before Alembic creates its version table."""
 
     connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
-    public_version = connection.execute(
-        text("SELECT to_regclass('public.alembic_version')")
-    ).scalar()
-    estimator_version = connection.execute(
-        text(f"SELECT to_regclass('{SCHEMA}.alembic_version')")
-    ).scalar()
-    if public_version and not estimator_version:
-        connection.execute(
-            text(f"ALTER TABLE public.alembic_version SET SCHEMA {SCHEMA}")
-        )
     connection.commit()
 
 
