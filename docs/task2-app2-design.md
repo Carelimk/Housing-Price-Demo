@@ -14,7 +14,7 @@
 
 ## 1. Goals and boundaries
 
-App 2 turns the 50-row `housing_training_data` table into an interactive market dashboard:
+App 2 turns the 50-row `training.housing_training_data` table into an interactive market dashboard:
 
 - KPI overview for the current filter set.
 - Price/segment charts.
@@ -378,7 +378,7 @@ SELECT
         WHEN distance_to_city_center < 7 THEN '5-7'
         ELSE '7+'
     END AS distance_band
-FROM public.housing_training_data;
+FROM training.housing_training_data;
 ```
 
 ### 5.3 No App 2-owned tables
@@ -452,7 +452,7 @@ business dimensions + filterHash + datasetVersion
 
 ```sql
 SELECT COUNT(*), MAX(id), MAX(ingested_at)
-FROM public.housing_training_data;
+FROM training.housing_training_data;
 ```
 
 Hash the concatenation in Java. This changes after an upsert import.
@@ -583,4 +583,5 @@ Repository style: `JdbcClient`/`NamedParameterJdbcTemplate` for aggregation SQL.
 - [x] Java tests: 13 passed, including OpenAPI contract/default checks and jitter bounds.
 - [x] Playwright market test: filters → what-if → CSV/PDF export.
 - [x] Compose includes `ml-bootstrap` (Task 1 migration + seed) and `market-api` Flyway migration.
+- [x] Task 1 data lives in `training.housing_training_data`; the view reads that schema.
 - [x] No Redis; Caffeine is the selected first-version cache.

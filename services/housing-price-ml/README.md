@@ -86,14 +86,14 @@ The integrated Compose PostgreSQL container creates two databases:
 
 | Database | Owner | Purpose |
 |---|---|---|
-| `housing_price_db` | Task 1 | Training data (`housing_training_data`). |
-| `housing_estimator_db` | App 1 | Estimate history (`estimator.estimates`). |
+| `housing_price_db` | Task 1 | Training data (`training.housing_training_data`); Alembic history in `training.alembic_version`. |
+| `housing_estimator_db` | App 1 | Estimate history (`estimator.estimates`); Alembic history in `estimator.alembic_version`. |
 
 Inspect the training table:
 
 ```powershell
-docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ housing_training_data"
-docker compose exec postgres psql -U housing -d housing_price_db -c "SELECT COUNT(*), MIN(price), MAX(price) FROM housing_training_data;"
+docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ training.housing_training_data"
+docker compose exec postgres psql -U housing -d housing_price_db -c "SELECT COUNT(*), MIN(price), MAX(price) FROM training.housing_training_data;"
 ```
 
 Reset the integrated database (destructive):

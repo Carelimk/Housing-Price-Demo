@@ -17,6 +17,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.execute("CREATE SCHEMA IF NOT EXISTS training")
     op.create_table(
         "housing_training_data",
         sa.Column("id", sa.Integer(), autoincrement=False, nullable=False),
@@ -49,8 +50,9 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint("price > 0", name="ck_housing_price_positive"),
         sa.PrimaryKeyConstraint("id"),
+        schema="training",
     )
 
 
 def downgrade() -> None:
-    op.drop_table("housing_training_data")
+    op.drop_table("housing_training_data", schema="training")

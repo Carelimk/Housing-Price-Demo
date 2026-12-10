@@ -15,7 +15,7 @@ The browser never calls this API directly; Next.js Server Components and Server 
 
 ## Database
 
-App 1 owns `housing_estimator_db` and schema `estimator`:
+App 1 owns `housing_estimator_db` and schema `estimator`; Alembic history is in `estimator.alembic_version`:
 
 ```text
 estimator.estimates

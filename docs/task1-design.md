@@ -98,7 +98,7 @@ The service separates **offline data preparation and model training** from **onl
 ```mermaid
 flowchart TB
     CSV[House Price Dataset.csv] --> INGEST[CSV ingestion script]
-    INGEST --> DB[(PostgreSQL: housing_training_data)]
+    INGEST --> DB[(PostgreSQL: training.housing_training_data)]
     DB --> TRAIN[Training and evaluation pipeline]
     TRAIN --> ART[Versioned model artifacts\nmodel.joblib + model_metadata.json]
 
@@ -160,10 +160,10 @@ Recommended initial database name:
 housing_price_db
 ```
 
-Recommended table:
+Recommended table (current implementation uses an explicit `training` schema):
 
 ```text
-housing_training_data
+training.housing_training_data
 ```
 
 For the supplied small dataset, the CSV's `id` column can be used as the table's primary key. This also makes CSV imports repeatable: re-importing a row with the same source `id` can update that row rather than creating a duplicate.
@@ -188,7 +188,8 @@ The suggested column types are an initial design, not a claim about the actual C
 Example SQL outline:
 
 ```sql
-CREATE TABLE housing_training_data (
+CREATE SCHEMA IF NOT EXISTS training;
+CREATE TABLE training.housing_training_data (
     id INTEGER PRIMARY KEY,
     square_footage INTEGER NOT NULL CHECK (square_footage > 0),
     bedrooms SMALLINT NOT NULL CHECK (bedrooms >= 0),
@@ -219,7 +220,7 @@ Responsibilities:
 2. Verify that all required columns exist.
 3. Parse numeric values and reject invalid values with row-level error information.
 4. Check for missing values, duplicate IDs, and invalid target values.
-5. Insert records into `housing_training_data`.
+5. Insert records into `training.housing_training_data`.
 6. Use an upsert keyed by `id` so re-running the import does not duplicate records.
 7. Report inserted, updated, and rejected row counts.
 

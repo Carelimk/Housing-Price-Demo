@@ -50,6 +50,7 @@ housing_training_data = Table(
     ),
     CheckConstraint("school_rating BETWEEN 0 AND 10", name="ck_housing_school_rating_range"),
     CheckConstraint("price > 0", name="ck_housing_price_positive"),
+    schema="training",
 )
 
 

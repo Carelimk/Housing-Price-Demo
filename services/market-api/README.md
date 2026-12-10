@@ -13,7 +13,8 @@ Java 21 / Spring Boot 3.4.4 backend for the Property Market Analysis dashboard.
 
 ## Data access
 
-- Runtime datasource user: `market_reader` — SELECT on the analytics view only.
+- Runtime datasource user: `market_reader` — SELECT on `analytics.v_market_properties` only.
+- Source table: `training.housing_training_data`.
 - Flyway uses the migration owner (`housing`) to create the view.
 - `spring.datasource.hikari.read-only=true`.
 - No App 2-owned database tables in this version.

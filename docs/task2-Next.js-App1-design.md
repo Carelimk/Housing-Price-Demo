@@ -72,7 +72,7 @@ flowchart LR
     A --> M["services/housing-price-ml\nTask 1 ML API"]
     A --> D[("housing_estimator_db\nestimator.estimates")]
     P --> J["services/market-api\nSpring Boot"]
-    J -. read-only .-> T[("housing_price_db\nhousing_training_data")]
+    J -. read-only .-> T[("housing_price_db\ntraining.housing_training_data")]
 ```
 
 - The browser never calls the ML service directly.
@@ -360,7 +360,7 @@ For local development, the portal can run with `npm run dev` and point `ESTIMATO
 
 ### Phase 2 — App 1 backend
 
-- Alembic migration creates `estimator.estimates`.
+- Alembic migration creates `estimator.estimates`; its version table is `estimator.alembic_version`.
 - Pytest covers create/list/get/compare/model-info/health.
 - ML client is mocked in API tests; a PostgreSQL integration test covers the real table.
 - Compare validation rejects anything except exactly two distinct IDs.
@@ -416,7 +416,7 @@ App 2 implementation is documented separately in [`task2-app2-design.md`](task2-
 
 - [x] Task 1 moved to `services/housing-price-ml` and its tests/Docker image still pass.
 - [x] Root `compose.yaml` starts PostgreSQL, Task 1 ML, estimator API, market API, and portal.
-- [x] `housing_estimator_db` and `estimator.estimates` created by Alembic.
+- [x] `housing_estimator_db` and `estimator.estimates` created by Alembic; Alembic history lives in `estimator.alembic_version`.
 - [x] Global estimate history, exactly-two comparison, model-info proxy, and health endpoints.
 - [x] Next.js App 1 form, result/contribution chart, history, comparison, loading/error states.
 - [x] App 2 Java backend: read-only view, filters, overview, statistics, properties.

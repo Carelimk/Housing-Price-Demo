@@ -24,7 +24,7 @@ flowchart LR
     A --> M["services/housing-price-ml\nFastAPI :8000"]
     A --> D[("housing_estimator_db\nestimator.estimates")]
     P --> J["services/market-api\nSpring Boot :8080"]
-    J -. read-only .-> T[("housing_price_db\nhousing_training_data")]
+    J -. read-only .-> T[("housing_price_db\ntraining.housing_training_data")]
 ```
 
 - The browser talks only to Next.js. Next.js server code calls the Python estimator API, which calls the ML service.
@@ -109,16 +109,39 @@ One PostgreSQL 16 container holds two independent databases:
 
 | Database | Owner | Contents |
 |---|---|---|
-| `housing_price_db` | Task 1 | `public.housing_training_data`, 50 labelled rows. |
+| `housing_price_db` | Task 1 | `training.housing_training_data`, 50 labelled rows; `analytics.v_market_properties` is App 2's read-only view. |
 | `housing_estimator_db` | App 1 | `estimator.estimates`, global demo history. |
 
-The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. Both services use Alembic explicitly; neither mutates the schema during application startup.
+Schema names are explicit and consistent:
+
+```text
+housing_price_db
+├── training
+│   ├── housing_training_data
+│   └── alembic_version
+└── analytics
+    ├── flyway_schema_history
+    └── v_market_properties
+
+housing_estimator_db
+└── estimator
+    ├── estimates
+    └── alembic_version
+```
+
+The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. Existing volumes are upgraded in place:
+
+- Task 1 Alembic revision `0002` moves `public.housing_training_data` to `training`.
+- App 1 Alembic moves a legacy `public.alembic_version` to `estimator`.
+- App 2 Flyway `V2` replaces the view with one reading `training.housing_training_data`; a temporary public compatibility view used during migration is removed.
+
+No manual `ALTER TABLE` is required.
 
 Inspect:
 
 ```powershell
-docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ housing_training_data"
-docker compose exec postgres psql -U housing -d housing_price_db -c "SELECT COUNT(*) FROM housing_training_data;"
+docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ training.housing_training_data"
+docker compose exec postgres psql -U housing -d housing_price_db -c "SELECT COUNT(*) FROM training.housing_training_data;"
 docker compose exec postgres psql -U housing -d housing_estimator_db -c "\d+ estimator.estimates"
 docker compose exec postgres psql -U housing -d housing_estimator_db -c "SELECT COUNT(*) FROM estimator.estimates;"
 docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ analytics.v_market_properties"
@@ -316,11 +339,12 @@ Verified in this workspace:
 - `POST /api/v1/estimates/compare` with two IDs returned `200`; a one-ID request returned `422`.
 - `POST /api/v1/market/what-if` returned `200` with baseline, prediction, delta, and model version.
 - `GET /api/v1/market/statistics?group_by=bedrooms` returned the 2/3/4-bedroom buckets.
-- Fresh `docker compose down -v` then `docker compose up --build -d`: `ml-bootstrap` and `estimator-migrate` exited 0; `housing_training_data` and `analytics.v_market_properties` both contained 50 rows.
+- Existing-volume upgrade and fresh reset both reached the target: `public` contains no business/version objects; `training.housing_training_data` has 50 rows; `training.alembic_version` is `0002`; `analytics.flyway_schema_history` is at `V2`; `estimator.alembic_version` is `0001`.
+- Fresh `docker compose down -v` then `docker compose up --build -d`: `ml-bootstrap` and `estimator-migrate` exited 0; `training.housing_training_data` and `analytics.v_market_properties` both contained 50 rows.
 - Swagger/OpenAPI: `/overview`, `/statistics`, `/properties` and both exports expose individual filter parameters; `/statistics` without `group_by` returned `200` using the documented `bedrooms` default; all documented no-argument GETs returned `200`.
 - What-if Swagger example (`baseline_id: 1`) returned `200`, `$270,383.69`, delta `+$85,383.69`.
 - Playwright: 4 passed (App 1 create → history → compare; App 1 validation; portal navigation to market; App 2 filters/what-if/CSV/PDF).
-- `market_reader` could select the analytics view but an `INSERT` into `housing_training_data` was denied.
+- `market_reader` could select the analytics view but an `INSERT` into `training.housing_training_data` was denied.
 - Cache jitter test: 100 sampled TTLs stayed in `[base, base + 10%]`; `expireAfterRead` left the deadline unchanged.
 - Task 1: 38 passed, 1 skipped; Task 1 DB integration: 1 passed.
 - App 1: 12 passed; App 2: 13 passed; portal production build succeeded.
@@ -341,6 +365,7 @@ Acceptance criteria:
 - [x] App 2 CSV and PDF export.
 - [x] App 2 Caffeine caches with dataset-version-aware keys, per-entry TTL jitter, and cache stats.
 - [x] Swagger/OpenAPI documents flattened filter parameters, working defaults, and request examples.
+- [x] Explicit schemas: Task 1 `training`, App 1 `estimator`, App 2 `analytics`.
 - [x] Root Docker Compose onboarding.
 
 ## Documentation
