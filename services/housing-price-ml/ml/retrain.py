@@ -189,6 +189,9 @@ def _summary(report: dict[str, Any]) -> str:
         f"Diagnostics: max VIF {report['diagnostics']['max_vif']['value']}; "
         f"{len(warnings)} coefficient-sign warning(s)",
     ]
+    if report["import_warnings"]:
+        lines.append("Import warnings:")
+        lines.extend(f"  - {warning}" for warning in report["import_warnings"])
     if report["status"] == "dry-run":
         lines.append("Dry run: no files were written.")
     else:
