@@ -12,6 +12,7 @@ import com.housingprice.market.service.MarketQueryService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -44,14 +45,14 @@ public class MarketController {
     }
 
     @GetMapping("/overview")
-    public OverviewResponse overview(@ModelAttribute FilterParams params) {
+    public OverviewResponse overview(@ParameterObject @ModelAttribute FilterParams params) {
         return queryService.overview(params.toFilter());
     }
 
     @GetMapping("/statistics")
     public StatisticsResponse statistics(
-            @RequestParam("group_by") String groupBy,
-            @ModelAttribute FilterParams params
+            @RequestParam(value = "group_by", defaultValue = "bedrooms") String groupBy,
+            @ParameterObject @ModelAttribute FilterParams params
     ) {
         return queryService.statistics(groupBy, params.toFilter());
     }
@@ -62,7 +63,7 @@ public class MarketController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "price") String sort,
             @RequestParam(defaultValue = "desc") String direction,
-            @ModelAttribute FilterParams params
+            @ParameterObject @ModelAttribute FilterParams params
     ) {
         return queryService.properties(params.toFilter(), page, size, sort, direction);
     }

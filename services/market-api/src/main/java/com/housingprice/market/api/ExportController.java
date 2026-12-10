@@ -5,6 +5,7 @@ import com.housingprice.market.filter.FilterParams;
 import com.housingprice.market.filter.SortField;
 import com.housingprice.market.service.ExportService;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,7 +28,7 @@ public class ExportController {
     public void csv(
             @RequestParam(defaultValue = "price") String sort,
             @RequestParam(defaultValue = "desc") String direction,
-            @ModelAttribute FilterParams params,
+            @ParameterObject @ModelAttribute FilterParams params,
             HttpServletResponse response
     ) throws IOException {
         var filter = params.toFilter();
@@ -41,7 +42,7 @@ public class ExportController {
     public void pdf(
             @RequestParam(defaultValue = "price") String sort,
             @RequestParam(defaultValue = "desc") String direction,
-            @ModelAttribute FilterParams params,
+            @ParameterObject @ModelAttribute FilterParams params,
             HttpServletResponse response
     ) {
         var filter = params.toFilter();

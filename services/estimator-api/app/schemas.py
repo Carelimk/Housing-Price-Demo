@@ -12,17 +12,33 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class HouseFeatures(BaseModel):
     model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
 
-    square_footage: int = Field(gt=0)
-    bedrooms: int = Field(ge=0)
-    bathrooms: float = Field(ge=0)
-    year_built: int = Field(ge=1800, le=2100)
-    lot_size: float = Field(gt=0)
-    distance_to_city_center: float = Field(ge=0)
-    school_rating: float = Field(ge=0, le=10)
+    square_footage: int = Field(gt=0, examples=[1550])
+    bedrooms: int = Field(ge=0, examples=[3])
+    bathrooms: float = Field(ge=0, examples=[2.0])
+    year_built: int = Field(ge=1800, le=2100, examples=[1997])
+    lot_size: float = Field(gt=0, examples=[6800])
+    distance_to_city_center: float = Field(ge=0, examples=[4.1])
+    school_rating: float = Field(ge=0, le=10, examples=[7.6])
 
 
 class EstimateCreate(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(
+        extra="ignore",
+        json_schema_extra={
+            "example": {
+                "label": "Oak Street house",
+                "house": {
+                    "square_footage": 1550,
+                    "bedrooms": 3,
+                    "bathrooms": 2.0,
+                    "year_built": 1997,
+                    "lot_size": 6800,
+                    "distance_to_city_center": 4.1,
+                    "school_rating": 7.6,
+                },
+            }
+        },
+    )
 
     label: str | None = Field(default=None, max_length=80)
     house: HouseFeatures

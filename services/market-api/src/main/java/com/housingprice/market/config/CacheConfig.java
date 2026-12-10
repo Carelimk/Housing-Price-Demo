@@ -2,6 +2,7 @@ package com.housingprice.market.config;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.housingprice.market.cache.CacheNames;
+import com.housingprice.market.cache.JitterExpiry;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.support.SimpleCacheManager;
@@ -33,7 +34,7 @@ public class CacheConfig {
         return new CaffeineCache(
                 name,
                 Caffeine.newBuilder()
-                        .expireAfterWrite(ttl)
+                        .expireAfter(new JitterExpiry(ttl, 0.10))
                         .maximumSize(maxSize)
                         .recordStats()
                         .build()

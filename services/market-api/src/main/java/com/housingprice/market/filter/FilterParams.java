@@ -1,5 +1,7 @@
 package com.housingprice.market.filter;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,15 +9,33 @@ import java.util.List;
 /**
  * Spring MVC query-parameter binding target.
  */
+@Schema(description = "Optional market filters. All fields are query parameters.")
 public class FilterParams {
+    @Schema(name = "price_min", description = "Minimum price")
     private BigDecimal priceMin;
+
+    @Schema(name = "price_max", description = "Maximum price")
     private BigDecimal priceMax;
+
+    @Schema(name = "bedrooms", description = "Repeatable bedroom filter")
     private List<Integer> bedrooms = new ArrayList<>();
+
+    @Schema(name = "bathrooms_min", description = "Minimum bathrooms")
     private BigDecimal bathroomsMin;
+
+    @Schema(name = "year_min", description = "Minimum year built")
     private Integer yearMin;
+
+    @Schema(name = "year_max", description = "Maximum year built")
     private Integer yearMax;
+
+    @Schema(name = "lot_min", description = "Minimum lot size")
     private BigDecimal lotMin;
+
+    @Schema(name = "distance_max", description = "Maximum distance to city centre")
     private BigDecimal distanceMax;
+
+    @Schema(name = "school_min", description = "Minimum school rating")
     private BigDecimal schoolMin;
 
     public BigDecimal getPriceMin() {

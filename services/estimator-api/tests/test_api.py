@@ -127,6 +127,16 @@ def test_model_info_proxy(client: TestClient) -> None:
     assert body["model_version"] == "1.0.0"
 
 
+def test_openapi_example_is_a_working_estimate_body(client: TestClient) -> None:
+    spec = client.get("/openapi.json").json()
+    example = spec["components"]["schemas"]["EstimateCreate"]["example"]
+    assert example["house"]["square_footage"] == 1550
+
+    response = client.post("/api/v1/estimates", json=example)
+    assert response.status_code == 201
+    assert response.json()["house"]["bedrooms"] == 3
+
+
 def test_health_healthy_and_unhealthy(client: TestClient, ml_client) -> None:
     healthy = client.get("/health")
     assert healthy.status_code == 200

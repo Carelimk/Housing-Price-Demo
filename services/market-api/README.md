@@ -71,10 +71,25 @@ mvn spring-boot:run
 
 Keys combine the normalized filter hash and dataset version; statistics/properties add their own dimensions. Inspect hit/miss counts at `/api/v1/market/cache-stats`.
 
+The table lists base TTLs. Each entry actually expires at:
+
+```text
+base TTL + random(0, base TTL × 10%)
+```
+
+This prevents keys created together from expiring in one synchronized burst (cache avalanche). `expireAfterRead` is unchanged. `Cache.get(key, loader)` still provides same-key single-flight protection. Multi-instance deployments would need Redis or coordinated refresh; Caffeine is process-local.
+
+## Swagger defaults
+
+- Filter parameters are flattened to `price_min`, `price_max`, `bedrooms`, `bathrooms_min`, `year_min`, `year_max`, `lot_min`, `distance_max`, and `school_min`.
+- `/statistics` defaults `group_by` to `bedrooms`.
+- `/properties` defaults to page 1, size 20, `price desc`.
+- The what-if schema includes a working example with `baseline_id=1` and all seven features.
+
 ## Tests
 
 ```powershell
 mvn test
 ```
 
-Tests cover filter validation, cache keys, controller contracts, what-if mapping, and export content. PostgreSQL integration is exercised through the Compose acceptance flow.
+13 tests cover filter validation, OpenAPI parameter flattening and defaults, cache keys, TTL jitter bounds, what-if mapping, and export content. PostgreSQL integration is exercised through the Compose acceptance flow.

@@ -46,7 +46,7 @@ housing-price-demo/
 │   └── postgres/init/              # creates housing_estimator_db on a fresh volume
 ├── docs/
 │   ├── task1-design.md
-│   └── task2-design.md
+│   └── task2-Next.js-App1-design.md
 ├── compose.yaml
 ├── Tasks.md
 ├── .env.example
@@ -214,6 +214,10 @@ curl.exe "http://localhost:8080/api/v1/market/export.csv?price_max=300000&sort=p
 
 What-if calls Task 1, fetches the baseline row, and returns the delta. It is not persisted.
 
+Swagger exposes the filter fields individually (`price_min`, `price_max`, `bedrooms`, …), not as an opaque `params` object. `group_by` defaults to `bedrooms`, and the what-if request includes a working example (`baseline_id: 1`).
+
+Caffeine entries use `base TTL + random(0–10%)` rather than a fixed expiry, so a batch of keys created together does not expire in one synchronized burst. `Cache.get(key, loader)` remains the per-key single-flight guard; see [cache design](docs/task2-app2-design.md#6-caffeine-cache-design).
+
 ## Portal / App 1 + App 2 walkthrough
 
 1. Open <http://localhost:3000/estimator>.
@@ -293,15 +297,16 @@ The market API runs Flyway on startup as the `housing` migration owner, creates 
 |---|---|---|
 | Task 1 tests | `python -m pytest -q` in `services/housing-price-ml` | 38 passed, 1 skipped |
 | Task 1 DB integration | `pytest -m integration` with `TEST_DATABASE_URL` | 1 passed |
-| App 1 tests | `python -m pytest -q` in `services/estimator-api` | 11 passed |
-| App 2 tests | `mvn test` in `services/market-api` | 9 passed |
+| App 1 tests | `python -m pytest -q` in `services/estimator-api` | 12 passed |
+| App 2 tests | `mvn test` in `services/market-api` | 13 passed |
 | Portal typecheck/build | `npm run build` in `apps/portal` | build succeeds |
 | Portal E2E | `npm run test:e2e` in `apps/portal` | 4 passed |
 | Full stack | `docker compose up --build -d` | postgres, ML, estimator API, market API, portal healthy |
 | Create estimate | portal form or `POST /api/v1/estimates` | 201 and visible in history |
 | Compare | select two history rows | exactly two columns and price delta |
 | Market filter | apply `price_max=300000` | count changes from 50 to 35 |
-| What-if | select a baseline and run | predicted price + delta |
+| Swagger defaults | `GET /statistics` without `group_by` | 200 using `bedrooms`; filter fields are separate parameters |
+| What-if | select a baseline and run, or use Swagger example | predicted price + delta |
 | Exports | CSV/PDF links | downloadable files with current filters |
 
 Verified in this workspace:
@@ -312,10 +317,13 @@ Verified in this workspace:
 - `POST /api/v1/market/what-if` returned `200` with baseline, prediction, delta, and model version.
 - `GET /api/v1/market/statistics?group_by=bedrooms` returned the 2/3/4-bedroom buckets.
 - Fresh `docker compose down -v` then `docker compose up --build -d`: `ml-bootstrap` and `estimator-migrate` exited 0; `housing_training_data` and `analytics.v_market_properties` both contained 50 rows.
+- Swagger/OpenAPI: `/overview`, `/statistics`, `/properties` and both exports expose individual filter parameters; `/statistics` without `group_by` returned `200` using the documented `bedrooms` default; all documented no-argument GETs returned `200`.
+- What-if Swagger example (`baseline_id: 1`) returned `200`, `$270,383.69`, delta `+$85,383.69`.
 - Playwright: 4 passed (App 1 create → history → compare; App 1 validation; portal navigation to market; App 2 filters/what-if/CSV/PDF).
 - `market_reader` could select the analytics view but an `INSERT` into `housing_training_data` was denied.
+- Cache jitter test: 100 sampled TTLs stayed in `[base, base + 10%]`; `expireAfterRead` left the deadline unchanged.
 - Task 1: 38 passed, 1 skipped; Task 1 DB integration: 1 passed.
-- App 1: 11 passed; App 2: 9 passed; portal production build succeeded.
+- App 1: 12 passed; App 2: 13 passed; portal production build succeeded.
 
 Acceptance criteria:
 
@@ -331,12 +339,13 @@ Acceptance criteria:
 - [x] App 2 filters, KPI cards, three charts, sortable/paginated table.
 - [x] App 2 single-baseline what-if with prediction delta.
 - [x] App 2 CSV and PDF export.
-- [x] App 2 Caffeine caches with dataset-version-aware keys and cache stats.
+- [x] App 2 Caffeine caches with dataset-version-aware keys, per-entry TTL jitter, and cache stats.
+- [x] Swagger/OpenAPI documents flattened filter parameters, working defaults, and request examples.
 - [x] Root Docker Compose onboarding.
 
 ## Documentation
 
-- [Task 2 design](docs/task2-design.md)
+- [Task 2 design](docs/task2-Next.js-App1-design.md)
 - [App 2 design](docs/task2-app2-design.md)
 - [Task 1 historical design](docs/task1-design.md)
 - [Task 1 service README](services/housing-price-ml/README.md)
@@ -349,5 +358,7 @@ Acceptance criteria:
 - The ML dataset is small and synthetic; hold-out metrics are noisy, and coefficients are not causal.
 - App 1 history is global and unauthenticated; it is a demo only.
 - App 2 uses Caffeine only; Redis is intentionally a future extension for multi-instance deployments.
+- TTL jitter reduces synchronized expiry inside one process; multiple instances would still need a shared cache or coordinated refresh.
 - App 2 has no saved filters or asynchronous export jobs; both are out of scope for the 50-row demo.
+- App 1 comparison still needs two real estimate IDs; Swagger cannot generate those dynamically, so the UI/history is the intended entry point.
 - The Playwright suite covers the happy paths, client validation, filtering, what-if, and exports; it is a smoke suite, not exhaustive cross-browser coverage.

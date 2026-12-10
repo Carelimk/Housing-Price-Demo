@@ -53,7 +53,7 @@ housing-price-demo/
 │
 ├── docs/
 │   ├── task1-design.md
-│   └── task2-design.md
+│   └── task2-Next.js-App1-design.md
 │
 ├── Tasks.md
 └── README.md
@@ -423,6 +423,6 @@ App 2 implementation is documented separately in [`task2-app2-design.md`](task2-
 - [x] App 2 Caffeine cache, what-if, CSV/PDF export, cache stats.
 - [x] App 2 `/market` dashboard with filters, KPIs, charts, table, what-if, exports.
 - [x] Task 1 tests: 38 passed, 1 skipped; Task 1 DB integration: 1 passed.
-- [x] App 1 tests: 11 passed; App 2 tests: 9 passed.
+- [x] App 1 tests: 12 passed; App 2 tests: 13 passed, including OpenAPI defaults and cache-jitter bounds.
 - [x] Next.js production build succeeds.
 - [x] Playwright smoke suite: 4 passed (App 1 create/history/compare, validation, App 2 dashboard/what-if/export).

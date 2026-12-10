@@ -416,7 +416,25 @@ Single-level Caffeine cache inside the Java process. All cached values are DTOs/
 | `marketModelInfo` | Task 1 metadata | 5 min | 10 |
 | `marketDatasetVersion` | data version string | 30 sec | 1 |
 
-### 6.1 Key design
+### 6.1 TTL jitter and avalanche protection
+
+The table shows the **base** TTL. Every cache entry is created with:
+
+```text
+actual TTL = base TTL + random(0, base TTL × 10%)
+```
+
+Examples: 60s → 60–66s, 5 min → 5–5.5 min, 10 min → 10–11 min. Jitter is positive-only: it never expires earlier than the documented TTL. `expireAfterRead` returns the existing deadline, so reads do not turn this into sliding expiration.
+
+Why:
+
+- Without jitter, keys created during a warm-up or a traffic burst can expire in the same instant, causing a burst of SQL/ML calls (cache avalanche).
+- Caffeine's `get(key, loader)` is atomic per key, which protects against a same-key stampede; it does not protect different keys that expire together.
+- Jitter spreads the refresh time, while the loader still preserves the cache-aside contract.
+
+This is a single-JVM mitigation. Multi-instance deployments would still need a shared cache or coordinated refresh.
+
+### 6.2 Key design
 
 Each key contains:
 
@@ -450,7 +468,7 @@ v1:model-info:current
 v1:dataset-version:current
 ```
 
-### 6.2 Cache flow
+### 6.3 Cache flow
 
 1. Normalize filter and compute hash.
 2. Read dataset version (cached 30 seconds).
@@ -459,7 +477,7 @@ v1:dataset-version:current
 5. Cache hit returns DTO; miss executes SQL/ML and stores.
 6. Record stats for `/cache-stats` and Actuator.
 
-### 6.3 Invalidation
+### 6.4 Invalidation
 
 - TTL expiry.
 - `datasetVersion` change isolates all affected keys after import.
@@ -467,7 +485,7 @@ v1:dataset-version:current
 - Empty results are cached for 60 seconds to avoid repeated empty queries.
 - What-if and CSV/PDF are not cached.
 
-### 6.4 Why Caffeine only
+### 6.5 Why Caffeine only
 
 - One JVM in this demo.
 - 50 rows; DB query is cheap.
@@ -547,6 +565,8 @@ Repository style: `JdbcClient`/`NamedParameterJdbcTemplate` for aggregation SQL.
 - [x] `/export.csv` and `/export.pdf` use current filters.
 - [x] Invalid group/sort/page returns `400`.
 - [x] Caffeine caches are configured with TTL/size and `/cache-stats` reports hits/misses.
+- [x] Cache entries use positive per-entry TTL jitter; the TTL range and read behavior are tested.
+- [x] Swagger exposes individual filter parameters, a `bedrooms` default for `group_by`, and a request example that succeeds.
 - [x] `/market` renders KPIs, three charts, table, what-if, exports.
 - [x] Playwright covers App 2 dashboard, filters, what-if, and exports.
 - [x] Compose starts PostgreSQL, ML, estimator, market API, portal.
@@ -556,10 +576,11 @@ Repository style: `JdbcClient`/`NamedParameterJdbcTemplate` for aggregation SQL.
 
 - [x] Read-only `market_reader` role and `analytics.v_market_properties` view.
 - [x] Spring Boot 3.4.4 / Java 21 API with filters, overview, statistics, properties, model-info, what-if, exports, health, and cache stats.
-- [x] Caffeine caches with TTL/size and `filterHash + datasetVersion` keys.
+- [x] Caffeine caches with TTL/size, per-entry 10% positive jitter, and `filterHash + datasetVersion` keys.
+- [x] Swagger/OpenAPI flattens filter query parameters, defaults `group_by` to `bedrooms`, and documents a working what-if example.
 - [x] CSV and PDF exports with current filters.
 - [x] Next.js `/market` dashboard with URL-driven filters, KPI cards, three Recharts charts, sortable/paginated table, baseline selection, what-if, and export links.
-- [x] Java unit tests: 9 passed.
+- [x] Java tests: 13 passed, including OpenAPI contract/default checks and jitter bounds.
 - [x] Playwright market test: filters → what-if → CSV/PDF export.
 - [x] Compose includes `ml-bootstrap` (Task 1 migration + seed) and `market-api` Flyway migration.
 - [x] No Redis; Caffeine is the selected first-version cache.
