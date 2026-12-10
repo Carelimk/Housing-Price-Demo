@@ -74,14 +74,20 @@ python -m ml.train
 
 `bedrooms` and `bathrooms` both allow one decimal place. The supplied CSV has meaningful half-bath values (for example `2.5`); bedrooms are integers in this dataset but the API accepts decimals for future data. Ingestion emits a warning for a fractional bedroom instead of silently coercing it. In production, ask the data owner whether fractional bedrooms have business meaning before changing the contract.
 
-Retrain from the current database snapshot with a quality gate:
+Create a candidate from the current database snapshot:
 
 ```powershell
-python -m ml.retrain_pipeline --dry-run
-python -m ml.retrain_pipeline --min-r2 0.80
+python -m ml.retrain
 ```
 
-See [`docs/retrain.md`](../../docs/retrain.md) and [`docs/model-card.md`](../../docs/model-card.md).
+Review the printed candidate, then promote it explicitly:
+
+```powershell
+python -m ml.promote
+python -m ml.promote <version>
+```
+
+`promote` only updates `artifacts/model.joblib` and `artifacts/model_metadata.json`; rebuild/redeploy the image to use it. See [`docs/retrain.md`](../../docs/retrain.md) and [`docs/model-card.md`](../../docs/model-card.md).
 
 Run the API:
 
@@ -134,7 +140,7 @@ Historical design notes are in [`docs/task1-design.md`](../../docs/task1-design.
 python -m pytest -q
 ```
 
-Expected: 43 passed, 1 skipped (the opt-in PostgreSQL integration test).
+Expected: 46 passed, 1 skipped (the opt-in PostgreSQL integration test).
 
 Optional database integration test:
 

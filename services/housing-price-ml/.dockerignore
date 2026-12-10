@@ -17,6 +17,8 @@ tests
 *.md
 !README.md
 *.log
+artifacts/versions
+artifacts/current.json
 .pip-*
 pip-*
 pytest-of-*

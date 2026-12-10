@@ -1,86 +1,133 @@
-# Retrain Pipeline
+# Retrain and Promote
 
-Task 1 keeps training separate from inference. `ml.retrain_pipeline` is the batch
-job that turns the current database snapshot (or a CSV fallback) into a new
-serving artifact.
-
-## Flow
+Training is a two-step workflow:
 
 ```text
-PostgreSQL training table
-        |
-        v
-validate + collect warnings
-        |
-        v
-80/20 train/test split (same contract as ml.train)
-        |
-        v
-quality gate: sample count, finite metrics, minimum R²
-        |
-        v
-atomic artifact promotion
-        |
-        v
-model.joblib + model_metadata.json + retrain-report.json
+retrain  -> create a candidate version; current serving model is unchanged
+promote  -> select a candidate and copy it to the serving artifact
+deploy   -> rebuild/restart the Task 1 image yourself
 ```
 
-The inference container is not modified by the job. Rebuild or restart the Task 1
-container after promotion so it loads the new artifact.
+No automatic promotion, hot reload, volume mount, or extra deployment service is
+involved.
 
-## Commands
+## Quick start
 
-Dry run (train/evaluate, write nothing):
+From `services/housing-price-ml`:
 
 ```powershell
-Set-Location services\housing-price-ml
 $env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
-python -m ml.retrain_pipeline --dry-run
+python -m ml.retrain
 ```
 
-Promote a candidate:
+Example output:
+
+```text
+Candidate: 20261211T001530Z-8f3a2c1b
+Dataset:   50 rows (40 train / 10 hold-out)
+Metrics:   MAE 7916.20 | RMSE 10277.05 | R2 0.981124
+Gate:      PASS (min samples 10, min R2 0.8)
+Diagnostics: max VIF 212.167; 3 coefficient-sign warning(s)
+Artifact:  .../artifacts/versions/20261211T001530Z-8f3a2c1b
+Serving:   unchanged (promotion is explicit)
+Promote:   python -m ml.promote 20261211T001530Z-8f3a2c1b
+```
+
+Inspect candidates:
 
 ```powershell
-python -m ml.retrain_pipeline --min-r2 0.80
+python -m ml.promote
 ```
 
-Development fallback without PostgreSQL:
+Promote one:
 
 ```powershell
-python -m ml.retrain_pipeline --csv "data\House Price Dataset.csv" --dry-run
+python -m ml.promote 20261211T001530Z-8f3a2c1b
 ```
 
-Compose profile:
+The command copies the selected model and metadata to:
+
+```text
+artifacts/model.joblib
+artifacts/model_metadata.json
+```
+
+Then rebuild and deploy the image manually:
 
 ```powershell
-docker compose --profile retrain run --rm ml-retrain
+docker compose build housing-price-ml
+docker compose up -d housing-price-ml
 ```
 
-The profile mounts `services/housing-price-ml/artifacts` into the job so the
-promoted model is available on the host. It does not hot-reload a running
-container.
+Rollback:
 
-## Quality gate
+```powershell
+python -m ml.promote --rollback
+```
 
-The default gate is deliberately simple:
+## Artifact layout
 
-- at least 10 labelled rows;
-- MAE/RMSE/R² must be finite;
-- R² must be at least `0.80`.
+```text
+artifacts/
+├── versions/
+│   └── 20261211T001530Z-8f3a2c1b/
+│       ├── model.joblib
+│       ├── model_metadata.json
+│       └── retrain-report.json
+├── current.json
+├── model.joblib              # serving copy, used by the image build
+└── model_metadata.json       # serving copy
+```
 
-A rejection returns exit code `2` and writes no artifact. Thresholds are CLI
-options because the right gate depends on the deployment and the cost of a bad
-prediction.
+`current.json` records the current and previous versions for inspection and
+rollback. It is not required at runtime; the image build uses the serving copies.
 
-## Diagnostics
+## Commands and parameters
 
-The report includes:
+| Command | Purpose |
+|---|---|
+| `python -m ml.retrain` | Train a candidate; never changes serving files |
+| `python -m ml.retrain --dry-run` | Train/evaluate and print, write nothing |
+| `python -m ml.retrain --csv PATH` | Development fallback instead of PostgreSQL |
+| `python -m ml.retrain --json` | Machine-readable candidate report |
+| `python -m ml.promote` | List candidates and metrics |
+| `python -m ml.promote <version>` | Promote a candidate to serving files |
+| `python -m ml.promote --rollback` | Restore the previous current version |
+| `python -m ml.promote --dry-run` | Validate only; copy nothing |
 
-- import warnings (including fractional bedrooms);
-- maximum pairwise feature correlation;
-- maximum VIF;
-- coefficients whose sign conflicts with the expected business direction.
+Quality gate configuration:
 
-These diagnostics do not silently change the model. They make the limitation
-visible so a reviewer can decide whether to collect more data, reduce collinear
-features, or use a different model class.
+```text
+RETRAIN_MIN_SAMPLES=10
+RETRAIN_MIN_R2=0.80
+```
+
+`retrain` writes no candidate if the gate fails. A candidate is immutable; a new
+retrain always gets a new timestamp + dataset-fingerprint version.
+
+## What promotion checks
+
+Before copying anything, `promote` verifies:
+
+1. the candidate directory exists;
+2. `model_metadata.json` and `model.joblib` are present;
+3. the metadata version matches the directory name;
+4. the stored SHA-256 matches the model file;
+5. `gate.passed` is true.
+
+A failed check aborts without changing `model.joblib` or `current.json`.
+
+## Why manual deployment
+
+`promote` deliberately stops at the artifact boundary. It does not know whether
+the service is local, Compose, or a remote deployment, and it does not require an
+admin endpoint or a volume mount.
+
+This keeps the workflow predictable:
+
+```text
+retrain  -> review metrics -> promote -> build/deploy image
+```
+
+If this becomes a real production service, replace the manual deploy with a model
+registry and a rolling deployment pipeline; keep the candidate/promote split.

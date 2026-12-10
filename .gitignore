@@ -32,7 +32,9 @@ blob-report/
 .tools/
 target/
 
-# Generated retrain report
+# Generated candidate artifacts and promotion pointer
+services/housing-price-ml/artifacts/versions/
+services/housing-price-ml/artifacts/current.json
 services/housing-price-ml/artifacts/retrain-report.json
 
 # Local artefacts and logs

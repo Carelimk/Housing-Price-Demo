@@ -192,24 +192,31 @@ WARNING: line 2: bedrooms=2.5 is not an integer; accepted, but review whether fr
 
 In a real production project we would ask the data owner whether fractional bedrooms are legitimate (for example a studio plus a den) before treating them as normal. We would not silently coerce them to integers, because that would change the meaning of the input.
 
-### Retrain pipeline
+### Retrain and promote
 
 Training is a batch job, separate from inference:
 
 ```powershell
 Set-Location services\housing-price-ml
 $env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
-python -m ml.retrain_pipeline --dry-run
-python -m ml.retrain_pipeline --min-r2 0.80
+python -m ml.retrain
 ```
 
-The job validates the database snapshot, trains the same 80/20 candidate, applies a quality gate, writes the report and atomically promotes the artifact. It does not hot-reload the running API; rebuild/restart `housing-price-ml` after promotion. Compose profile:
+`retrain` creates `artifacts/versions/<version>/` and **does not change the serving model**. Review the printed metrics, then choose a version:
 
 ```powershell
-docker compose --profile retrain run --rm ml-retrain
+python -m ml.promote
+python -m ml.promote 20261211T001530Z-8f3a2c1b
 ```
 
-See [retrain pipeline](docs/retrain.md) and [model card](docs/model-card.md) for the model limitations and diagnostics.
+`promote` copies the selected model and metadata to `artifacts/model.joblib` and `artifacts/model_metadata.json`; it does not restart the service. Rebuild and redeploy manually:
+
+```powershell
+docker compose build housing-price-ml
+docker compose up -d housing-price-ml
+```
+
+Rollback with `python -m ml.promote --rollback`. See [retrain and promote](docs/retrain.md) and [model card](docs/model-card.md).
 
 Current hold-out metrics:
 
@@ -354,7 +361,7 @@ The market API runs Flyway on startup as the `housing` migration owner, creates 
 
 | Check | Command | Expected |
 |---|---|---|
-| Task 1 tests | `python -m pytest -q` in `services/housing-price-ml` | 43 passed, 1 skipped |
+| Task 1 tests | `python -m pytest -q` in `services/housing-price-ml` | 46 passed, 1 skipped |
 | Task 1 DB integration | `pytest -m integration` with `TEST_DATABASE_URL` | 1 passed |
 | App 1 tests | `python -m pytest -q` in `services/estimator-api` | 13 passed |
 | App 2 tests | `mvn test` in `services/market-api` | 13 passed |
@@ -384,7 +391,7 @@ Verified in this workspace:
 - Cache jitter test: 100 sampled TTLs stayed in `[base, base + 10%]`; `expireAfterRead` left the deadline unchanged.
 - Decimal contract: Task 1 accepted `bedrooms=2.5` (`200`); App 1 persisted it (`201`); App 2 returned a decimal filter option and a matching property row.
 - Retrain dry-run against PostgreSQL: 50 rows, 40/10 split, `R²=0.981124`; diagnostics reported max VIF `212.167` and coefficient-sign warnings for square footage, bedrooms, and distance.
-- Task 1: 43 passed, 1 skipped; Task 1 DB integration: 1 passed.
+- Task 1: 46 passed, 1 skipped; Task 1 DB integration: 1 passed.
 - App 1: 13 passed; App 2: 13 passed; portal production build succeeded.
 
 Acceptance criteria:
@@ -408,12 +415,10 @@ Acceptance criteria:
 
 ## Documentation
 
-- [Task 2 design](docs/task2-Next.js-App1-design.md)
-- [App 2 design](docs/task2-app2-design.md)
-- [Task 1 historical design](docs/task1-design.md)
+- [Task 1 design](docs/task1-design.md)
+- [Task 2 design](docs/task2-Next.js-App1-design.md and docs/task2-app2-design.md)
 - [Model card](docs/model-card.md)
-- [Retrain pipeline](docs/retrain.md)
-- [Testing strategy](docs/testing-strategy.md)
+- [Retrain and promote](docs/retrain.md)
 - [Task 1 service README](services/housing-price-ml/README.md)
 - [App 1 backend README](services/estimator-api/README.md)
 - [App 2 backend README](services/market-api/README.md)
@@ -423,7 +428,7 @@ Acceptance criteria:
 
 - The ML dataset is small and synthetic; hold-out metrics are noisy, and coefficients are not causal. See [model card](docs/model-card.md).
 - The CSV has meaningful fractional bathrooms; fractional bedrooms are accepted but the importer warns because their business meaning is unconfirmed.
-- The retrain pipeline promotes an artifact but does not hot-reload the running Task 1 container; rebuild/restart it after promotion.
+- `retrain` only creates a candidate; `promote` updates serving artifact files, and the Task 1 image must be rebuilt/redeployed by the operator.
 - App 1 history is global and unauthenticated; it is a demo only.
 - App 2 uses Caffeine only; Redis is intentionally a future extension for multi-instance deployments.
 - TTL jitter reduces synchronized expiry inside one process; multiple instances would still need a shared cache or coordinated refresh.

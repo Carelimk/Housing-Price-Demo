@@ -72,5 +72,4 @@ accepting these directions.
 5. **Collect more independent data.** This is the only real fix for severe
    multicollinearity if the goal is to estimate separate feature effects.
 
-The current `ml.retrain_pipeline` reports maximum pairwise correlation, maximum
-VIF, and coefficient-sign warnings instead of silently changing the model.
+`ml.retrain` reports maximum pairwise correlation, maximum VIF, and coefficient-sign warnings instead of silently changing the model.

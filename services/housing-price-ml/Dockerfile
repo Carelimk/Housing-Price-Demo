@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=app:app app ./app
 COPY --chown=app:app ml ./ml
 COPY --chown=app:app db ./db
-COPY --chown=app:app artifacts ./artifacts
+COPY --chown=app:app artifacts/model.joblib artifacts/model_metadata.json ./artifacts/
 COPY --chown=app:app data ./data
 COPY --chown=app:app alembic.ini ./
 
