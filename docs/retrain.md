@@ -16,7 +16,7 @@ involved.
 From `services/housing-price-ml`:
 
 ```powershell
-$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
+# Reads services/housing-price-ml/.env automatically.
 python -m ml.retrain
 ```
 

@@ -74,7 +74,7 @@ python -m ml.train
 
 `bedrooms` and `bathrooms` both allow one decimal place. The supplied CSV has meaningful half-bath values (for example `2.5`); bedrooms are integers in this dataset but the API accepts decimals for future data. Ingestion emits a warning for a fractional bedroom instead of silently coercing it. In production, ask the data owner whether fractional bedrooms have business meaning before changing the contract.
 
-Create a candidate from the current database snapshot:
+Create a candidate from the current database snapshot (the service `.env` is loaded automatically):
 
 ```powershell
 python -m ml.retrain

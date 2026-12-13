@@ -46,7 +46,11 @@ housing-price-demo/
 │   └── postgres/init/              # creates housing_estimator_db on a fresh volume
 ├── docs/
 │   ├── task1-design.md
-│   └── task2-Next.js-App1-design.md
+│   ├── task2-Next.js-App1-design.md
+│   ├── task2-app2-design.md
+│   ├── model-card.md
+│   ├── retrain.md
+│   └── testing-strategy.md
 ├── compose.yaml
 ├── Tasks.md
 ├── .env.example
@@ -90,6 +94,18 @@ Two one-shot services prepare data before the APIs start:
 
 Both exit with code 0, so `Exited (0)` rows in `docker compose ps -a` are expected. Task 1's model artifact is baked into its image, so ML inference works without a database; the market API's Flyway migration then creates `analytics.v_market_properties` over the seeded table.
 
+### Environment files
+
+- Root `.env` is read by Docker Compose.
+- `services/housing-price-ml/.env` and `services/estimator-api/.env` are read automatically by their Python services, independent of the current working directory.
+- `.env.example` files are committed templates. `.env` files are local, ignored by Git, and may contain credentials.
+- For standalone Python commands, copy the service `.env.example` once if the service `.env` does not exist:
+
+  ```powershell
+  Copy-Item services\housing-price-ml\.env.example services\housing-price-ml\.env
+  Copy-Item services\estimator-api\.env.example services\estimator-api\.env
+  ```
+
 Stop the stack with:
 
 ```powershell
@@ -129,7 +145,7 @@ housing_estimator_db
     └── alembic_version
 ```
 
-The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume. 
+The init script `infra/postgres/init/01-create-databases.sql` creates `housing_estimator_db` on a fresh volume.
 
 The demo data is re-seeded by `ml-bootstrap`.
 
@@ -145,17 +161,19 @@ docker compose exec postgres psql -U housing -d housing_price_db -c "\d+ analyti
 
 App 2 runs Flyway as the `housing` migration owner on startup and exposes the view to the read-only `market_reader` role. Runtime queries use `market_reader` (demo password `market_reader`); no App 2 write access is granted. Change this credential before any non-demo deployment.
 
-Apply migrations manually (already done by Compose for App 1):
+Apply migrations manually (already done by Compose for App 1). Each service reads its own local `.env`; copy `.env.example` once if it does not exist:
 
 ```powershell
 Set-Location services\housing-price-ml
-$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 alembic upgrade head
 
 Set-Location ..\estimator-api
-$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_estimator_db"
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 alembic upgrade head
 ```
+
+Do not commit `.env`; it contains environment-specific database credentials.
 
 ### Task 1 training data
 
@@ -163,11 +181,13 @@ The Task 1 image already contains a trained artifact. To reproduce it:
 
 ```powershell
 Set-Location services\housing-price-ml
-$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 alembic upgrade head
 python -m ml.ingest_training_data
 python -m ml.train
 ```
+
+`ml.train` is the build-time artifact command. For a reviewable candidate version, use `ml.retrain` below.
 
 `python -m ml.train` splits the 50 labelled rows 80/20: 40 rows fit the model, 10 rows are the untouched hold-out, and the **40-row model** is saved as the serving artifact. The unlabelled `Test Data For Prediction.csv` is used for prediction smoke tests only.
 
@@ -191,7 +211,7 @@ Training is a batch job, separate from inference:
 
 ```powershell
 Set-Location services\housing-price-ml
-$env:DATABASE_URL = "postgresql+psycopg://housing:housing@localhost:5432/housing_price_db"
+# Uses services/housing-price-ml/.env automatically.
 python -m ml.retrain
 ```
 
@@ -409,9 +429,11 @@ Acceptance criteria:
 ## Documentation
 
 - [Task 1 design](docs/task1-design.md)
-- [Task 2 design](docs/task2-Next.js-App1-design.md and docs/task2-app2-design.md)
+- [Task 2 App 1 design](docs/task2-Next.js-App1-design.md)
+- [Task 2 App 2 design](docs/task2-app2-design.md)
 - [Model card](docs/model-card.md)
 - [Retrain and promote](docs/retrain.md)
+- [Testing strategy](docs/testing-strategy.md)
 - [Task 1 service README](services/housing-price-ml/README.md)
 - [App 1 backend README](services/estimator-api/README.md)
 - [App 2 backend README](services/market-api/README.md)
